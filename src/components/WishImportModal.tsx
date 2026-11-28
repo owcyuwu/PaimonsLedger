@@ -37,7 +37,12 @@ export const WishImportModal: React.FC<WishImportModalProps> = ({
   onResetEverythingToZero,
   currentWishes,
 }) => {
-  const [activeImportTab, setActiveImportTab] = useState<'url' | 'export' | 'file' | 'manual' | 'demo' | 'reset'>('url');
+  // Wish link import is Windows/desktop only; on Android users import on their PC or enter wishes manually
+  const isAndroidApp =
+    typeof window !== 'undefined' && !window.electronAPI && /android/i.test(navigator.userAgent || '');
+  const [activeImportTab, setActiveImportTab] = useState<'url' | 'export' | 'file' | 'manual' | 'demo' | 'reset'>(
+    isAndroidApp ? 'manual' : 'url'
+  );
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   // Sync Mode: 'merge' = incremental non-destructive update since last sync (default); 'replace' = full overwrite
@@ -536,7 +541,20 @@ export const WishImportModal: React.FC<WishImportModalProps> = ({
       )}
 
       {/* Import / Export Navigation Tabs */}
+      {isAndroidApp && (
+        <div className="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-sky-100 text-xs leading-relaxed space-y-1">
+          <p className="font-bold text-sky-300">Importing your wish history on Android</p>
+          <p>
+            Automatic wish import isn&apos;t available on Android yet. To bring in your full history, use
+            Paimon&apos;s Ledger on your Windows PC, export a backup from <strong>Wish Exporter &amp; Backup</strong>,
+            then open it here with <strong>Import Backup File</strong>. You can also add wishes yourself with{' '}
+            <strong>Manual Entry</strong>.
+          </p>
+        </div>
+      )}
+
       <div className="flex items-center gap-2 border-b border-white/5 pb-3 overflow-x-auto scrollbar-none">
+        {!isAndroidApp && (
         <button
           onClick={() => setActiveImportTab('url')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap ${
@@ -548,6 +566,7 @@ export const WishImportModal: React.FC<WishImportModalProps> = ({
           <LinkIcon className="w-3.5 h-3.5" />
           <span>In-Game Wish Link (Native Extractor)</span>
         </button>
+        )}
 
         <button
           onClick={() => setActiveImportTab('export')}
@@ -614,7 +633,7 @@ export const WishImportModal: React.FC<WishImportModalProps> = ({
       </div>
 
       {/* Tab 1: In-Game URL Import with Native Paimon's Ledger Extractor */}
-      {activeImportTab === 'url' && (
+      {activeImportTab === 'url' && !isAndroidApp && (
         <div className="acrylic-card rounded-3xl p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -1315,7 +1334,7 @@ export const WishImportModal: React.FC<WishImportModalProps> = ({
         onConfirmReset={() => {
           onResetEverythingToZero();
           setShowResetConfirm(false);
-          setActiveImportTab('url');
+          setActiveImportTab(isAndroidApp ? 'manual' : 'url');
         }}
       />
     </div>

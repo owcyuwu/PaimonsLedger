@@ -81,7 +81,7 @@ The app checks for new releases on launch and shows you the right download for y
 <img src="./docs/screenshots/wish-simulator.png" alt="Wish simulator" width="100%" />
 
 ### 📥 Import & export
-- **Import:** 1-click auto-detect on Windows, a PowerShell helper script, a pasted Wish History link, or a backup file (native, UIGF 4.0 / 3.0 / 2.0, or a plain JSON array).
+- **Import:** on Windows, 1-click auto-detect, a PowerShell helper script or a pasted Wish History link. On any device: a backup file (native, UIGF 4.0 / 3.0 / 2.0, or a plain JSON array) or manual entry.
 - **Export:** native backup (`.json`), UIGF 4.0 (`.json`) for other trackers, CSV for Excel, or copy-to-clipboard for Google Sheets.
 - Re-imports only add wishes you don't already have, and pity is recalculated across your whole history.
 
@@ -97,7 +97,7 @@ The app checks for new releases on launch and shows you the right download for y
 
 ## 📥 Importing your wish history
 
-The game keeps a temporary **Wish History link** on your PC after you open Wish History in-game. The app uses that link to download your wishes from HoYoverse's servers.
+Wish link import is part of the **Windows app**. The game keeps a temporary **Wish History link** on your PC after you open Wish History in-game. The app uses that link to download your wishes from HoYoverse's servers.
 
 **On Windows (easiest)**
 1. Open Genshin Impact and open **Wish → History**. Leave it open for a few seconds.
@@ -110,7 +110,7 @@ The game keeps a temporary **Wish History link** on your PC after you open Wish 
 
 The script works with both the Global and China clients. It only *reads* the game's log and web cache files; it never touches the game process or its memory. You can read the full script in [`scripts/get-wish-url.ps1`](scripts/get-wish-url.ps1).
 
-**On Android:** get the link from a PC using either method above and send it to your phone, or import a backup/UIGF file exported from another device or tracker.
+**On Android:** automatic wish import isn't available on Android yet. For your full history, import on your PC with the Windows app, export a backup (**Import → Wish Exporter & Backup**), and open it on your phone with **Import Backup File**. A UIGF file from another tracker works too. You can also add wishes yourself with **Manual Entry**.
 
 > The link expires after about 24 hours. Import again whenever you want to catch up; nothing is ever duplicated.
 
@@ -134,7 +134,7 @@ The app goes online only for these things:
 
 | Request | Why |
 | :--- | :--- |
-| HoYoverse's wish history API | Downloading your wishes when you import with a Wish History link. On Android, where the request can't be made directly, it is relayed through the public `corsproxy.io` service. |
+| HoYoverse's wish history API | Downloading your wishes when you import with a Wish History link (Windows app). |
 | GitHub Releases API | Checking for app updates. |
 | Genshin Impact Fandom wiki | Loading character and weapon artwork for banners. |
 | Google Fonts | Loading the app's fonts. |

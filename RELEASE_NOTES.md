@@ -12,7 +12,7 @@ Download from the **Assets** section below:
 - **🌟 5★ history**: Every 5★ with its pity, 50/50 result and averages per banner.
 - **💎 Primogem ledger**: Log income by source, edit any day directly, see daily charts and how close you are to your next target.
 - **🎲 Wish simulator**: 5,000-trial Monte Carlo odds for constellations (C0–C6) and signature weapons (R1–R5) using your real pity and stash.
-- **📥 Wish import**: On Windows, 1-click Auto-Detect, or a copy-paste PowerShell command that works for Global and China clients. Re-imports only add new wishes, so your history is kept even after the game's 6-month limit.
+- **📥 Wish import**: On Windows, 1-click Auto-Detect, or a copy-paste PowerShell command that works for Global and China clients. Re-imports only add new wishes, so your history is kept even after the game's 6-month limit. On Android, open a backup exported from your PC or add wishes manually.
 - **📤 Export & backup**: Native backup, UIGF v4.0, CSV and Google Sheets formats.
 - **🔒 Private by default**: Everything is stored on your device. Optional Google sign-in syncs between devices. The wish extractor only reads the game's log and web cache files on disk; it never touches game memory or the running game.
 - **🔔 In-app updates**: The app tells you when a new version is out and links you to the right download for your device.
