@@ -13,7 +13,17 @@ Free, open source, and your data stays on your device.
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Android-8a63f2?style=flat-square&labelColor=151c45)](#-download)
 [![License: MIT](https://img.shields.io/badge/license-MIT-34d399?style=flat-square&labelColor=151c45)](LICENSE)
 
-[**Download**](#-download) · [Features](#-features) · [Importing wishes](#-importing-your-wish-history) · [Privacy](#-privacy) · [FAQ](#-faq) · [Building from source](#-building-from-source)
+<br />
+
+<a href="https://github.com/owcyuwu/PaimonsLedger/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-f6c55a?style=for-the-badge&logo=windows&logoColor=151c45" alt="Download for Windows" height="44" /></a>
+&nbsp;
+<a href="https://github.com/owcyuwu/PaimonsLedger/releases/latest"><img src="https://img.shields.io/badge/Download_for_Android-7fd6ff?style=for-the-badge&logo=android&logoColor=151c45" alt="Download for Android" height="44" /></a>
+
+<sub>Free · Windows 10/11 (64-bit) · Android 7.0+</sub>
+
+<br />
+
+[Download options](#-download) · [Features](#-features) · [Importing wishes](#-importing-your-wish-history) · [Privacy](#-privacy) · [FAQ](#-faq) · [Building from source](#-building-from-source)
 
 <img src="./docs/screenshots/dashboard.png" alt="Banner pity dashboard" width="100%" />
 
