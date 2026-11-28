@@ -1,175 +1,201 @@
 <div align="center">
 
-<p align="center">
-  <img src="./docs/screenshots/icon.png" alt="Paimon's Ledger Icon" width="104" height="104" />
-</p>
+<img src="./docs/screenshots/icon.png" alt="Paimon's Ledger" width="128" height="128" />
 
-# ✦ Paimon's Ledger ✦
+# Paimon's Ledger
 
-### Modern Wish Tracker, Pity Engine & Primogem Calculator for Genshin Impact
-
-[![Release](https://img.shields.io/badge/Release-v1.0.0-ffd166?style=for-the-badge&logo=github&labelColor=111827)](../../releases/latest)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20Android-60a5fa?style=for-the-badge&logo=windows&labelColor=111827)](../../releases/latest)
-[![Genshin Impact](https://img.shields.io/badge/Genshin%20Impact-v5.X--v7.X%20Ready-a78bfa?style=for-the-badge&logo=sparkles&labelColor=111827)](https://genshin.hoyoverse.com)
-[![Offline First](https://img.shields.io/badge/Storage-100%25%20Offline--First-34d399?style=for-the-badge&logo=sqlite&labelColor=111827)](#-privacy--offline-storage)
-[![License](https://img.shields.io/badge/License-MIT-f43f5e?style=for-the-badge&labelColor=111827)](LICENSE)
-
+**Wish tracker, pity counter, Primogem ledger and wish simulator for Genshin Impact.**
 <br />
+Free, open source, and your data stays on your device.
 
-### 📦 Download Latest Official Binaries (v1.0.0)
+[![Latest release](https://img.shields.io/github/v/release/owcyuwu/PaimonsLedger?style=flat-square&label=release&color=f6c55a&labelColor=151c45)](https://github.com/owcyuwu/PaimonsLedger/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/owcyuwu/PaimonsLedger/total?style=flat-square&color=7fd6ff&labelColor=151c45)](https://github.com/owcyuwu/PaimonsLedger/releases)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Android-8a63f2?style=flat-square&labelColor=151c45)](#-download)
+[![License: MIT](https://img.shields.io/badge/license-MIT-34d399?style=flat-square&labelColor=151c45)](LICENSE)
 
-| Platform | Download Link | Format | Highlights |
-| :--- | :--- | :--- | :--- |
-| **🪟 Windows Setup** | [**Download Installer (.exe)**](../../releases/latest) | NSIS 64-bit | Setup wizard, Start Menu/Desktop shortcuts, auto-persistence |
-| **🪟 Windows Portable** | [**Download Portable (.exe)**](../../releases/latest) | Standalone Binary | Zero installation, runs immediately from any folder |
-| **📱 Android Mobile** | [**Download APK (.apk)**](../../releases/latest) | Native APK | Android 7.0+, mobile-tuned navigation, works 100% offline |
+[**Download**](#-download) · [Features](#-features) · [Importing wishes](#-importing-your-wish-history) · [Privacy](#-privacy) · [FAQ](#-faq) · [Building from source](#-building-from-source)
 
-<br />
-
-*100% Offline-First • Zero Telemetry • Soft Pity Math • Monte Carlo Simulator • In-Place Updates*
-
----
+<img src="./docs/screenshots/dashboard.png" alt="Banner pity dashboard" width="100%" />
 
 </div>
 
-<br />
+## ✦ What is it?
 
-## 📸 Real In-App Interface
+Paimon's Ledger keeps track of everything gacha-related in Genshin Impact in one place:
 
-Captured directly from the running application:
+- **Where your pity is** on every banner, whether your next 5★ is guaranteed, and how many Primogems you need to reach hard pity.
+- **Your full wish history**, kept permanently. The game only shows the last 6 months; the app keeps every wish you've ever imported and only adds new ones on each sync.
+- **Your Primogem income**, logged by source, with a daily chart and progress toward your next target.
+- **Your odds** of getting the character or weapon you want, simulated from your real pity and stash.
 
-### 🌟 1. Banner Pity & Live Wishes
-Real-time banner tracking (Character, Weapon, Standard, Chronicled) with exact binomial soft-pity odds, guarantee indicators, countdown timers, and character splash framing.
+It runs as a desktop app on Windows and as a native app on Android. No account is needed.
+
+## 📦 Download
+
+Grab the latest version from the [**Releases page**](https://github.com/owcyuwu/PaimonsLedger/releases/latest):
+
+| Platform | File | Notes |
+| :--- | :--- | :--- |
+| **Windows (installer)** — recommended | `Paimons-Ledger-Setup-<version>.exe` | 64-bit. Adds Start menu and desktop shortcuts, updates in place. |
+| **Windows (portable)** | `Paimons-Ledger-Portable.exe` | Single file, no install needed. |
+| **Android** | `Paimons-Ledger-v<version>-Android.apk` | Android 7.0 or newer. |
+
+**Windows:** the app isn't code-signed yet, so SmartScreen may warn you the first time. Click **More info → Run anyway**.
+**Android:** allow your browser or file manager to *install unknown apps* when prompted, then tap the APK.
+
+### Updating
+
+The app checks for new releases on launch and shows you the right download for your device. Your data is never touched by an update:
+
+- **Installer:** run the new setup file; it updates the existing install.
+- **Portable:** replace the `.exe`. Data lives in `%APPDATA%\PaimonsLedger`, not next to the executable.
+- **Android:** install the new APK over the old one and choose **Update**.
+
+## ✨ Features
+
+### 🎯 Banner pity tracking
+- Character Event, Weapon Event, Standard and Chronicled Wish banners, each with its own 5★ and 4★ pity.
+- 50/50 and guarantee status, Epitomized Path Fate Points, soft-pity odds and pulls left to soft and hard pity.
+- The banners currently running in-game, with a live countdown that rolls over to the next phase automatically.
+
+### 📜 5★ history
+- Every 5★ you've pulled, with the pity it took and whether you won or lost the 50/50.
+- Average pity and 50/50 win rate per banner.
+
+<img src="./docs/screenshots/wish-history.png" alt="5-star history" width="100%" />
+
+### 💎 Primogem ledger
+- Log income by source (dailies, Welkin, Abyss, events and more) or let the app split the difference when you update your total.
+- Click any day in the 14-day chart to correct its count; quick buttons for common amounts (`+60`, `+90`, `+150`, `+160`).
+- Set a target and see how many wishes you have and how far away you are.
+- Paste rows straight from Excel or Google Sheets; the app figures out the columns.
+
+<img src="./docs/screenshots/primogem-tracker.png" alt="Primogem ledger" width="100%" />
+
+### 🎲 Wish simulator
+- Runs 5,000 simulated wish sessions using your current pity, guarantee and stash (or any budget you enter).
+- Shows your chances for each constellation (C0–C6) and refinement of the signature weapon (R1–R5), plus the expected cost.
+- Models soft pity, the 50/50, Capturing Radiance and the 1-point Epitomized Path.
+- A step-by-step roll log shows every 5★ from a sample session.
+
+<img src="./docs/screenshots/wish-simulator.png" alt="Wish simulator" width="100%" />
+
+### 📥 Import & export
+- **Import:** 1-click auto-detect on Windows, a PowerShell helper script, a pasted Wish History link, or a backup file (native, UIGF 4.0 / 3.0 / 2.0, or a plain JSON array).
+- **Export:** native backup (`.json`), UIGF 4.0 (`.json`) for other trackers, CSV for Excel, or copy-to-clipboard for Google Sheets.
+- Re-imports only add wishes you don't already have, and pity is recalculated across your whole history.
+
+<img src="./docs/screenshots/wish-import.png" alt="Wish import and export" width="100%" />
+
+### 📱 Built for both desktop and phone
+- Bottom navigation and touch-sized controls on Android; keyboard shortcuts and zoom on Windows.
+- Optional Google sign-in syncs your data between devices.
 
 <div align="center">
-  <img src="./docs/screenshots/dashboard.png" alt="Paimon's Ledger Banner Pity Dashboard" width="100%" />
+  <img src="./docs/screenshots/mobile-view.png" alt="Android app" width="320" />
 </div>
 
-<br />
+## 📥 Importing your wish history
 
-### 🎲 2. 5,000-Trial Monte Carlo Wish & Constellation Simulator
-Simulate custom wish budgets or 1-click sync your stash and pity. Computes separate probabilities for Character Constellations (C0–C6) and Signature Weapons (R1–R5) with interactive session pull logs.
+The game keeps a temporary **Wish History link** on your PC after you open Wish History in-game. The app uses that link to download your wishes from HoYoverse's servers.
 
-<div align="center">
-  <img src="./docs/screenshots/wish-simulator.png" alt="5,000-Trial Monte Carlo Wish Simulator" width="100%" />
-</div>
+**On Windows (easiest)**
+1. Open Genshin Impact and open **Wish → History**. Leave it open for a few seconds.
+2. In Paimon's Ledger go to **Import** and click **1-Click Auto-Detect from Game**.
 
-<br />
+**Using the PowerShell helper** (if auto-detect doesn't find the link, or you're on a PC without the app)
+1. Open Wish History in-game as above.
+2. In the **Import** tab, copy the PowerShell command (or download `get-wish-url.ps1`) and run it in PowerShell. It copies the link to your clipboard.
+3. Paste the link into the app and press **Import**.
 
-### 💎 3. Primogem Ledger & Direct Day Editing
-Track your daily earnings, auto-attribute income differences across sources (Commissions, Welkin, Abyss, Events), and directly click past days to edit primo counts.
+The script works with both the Global and China clients. It only *reads* the game's log and web cache files; it never touches the game process or its memory. You can read the full script in [`scripts/get-wish-url.ps1`](scripts/get-wish-url.ps1).
 
-<div align="center">
-  <img src="./docs/screenshots/primogem-tracker.png" alt="Primogem Ledger and Income Breakdown" width="100%" />
-</div>
+**On Android:** get the link from a PC using either method above and send it to your phone, or import a backup/UIGF file exported from another device or tracker.
 
-<br />
+> The link expires after about 24 hours. Import again whenever you want to catch up; nothing is ever duplicated.
 
-### 📜 4. 5★ Wish History Breakdown
-Visual catalog of all 5★ character and weapon pulls with exact pity counts, 50/50 win/loss metrics, and historical averages.
-
-<div align="center">
-  <img src="./docs/screenshots/wish-history.png" alt="5-Star Wish History and Statistics" width="100%" />
-</div>
-
-<br />
-
-### 📥 5. Native Wish Extractor & Multi-Format Exporter
-Import gacha history using our self-contained PowerShell script or 1-click Windows auto-detection. Export native JSON backups, universal UIGF v4.0, or Excel CSVs.
-
-<div align="center">
-  <img src="./docs/screenshots/wish-import.png" alt="Wish Import and Migration Tool" width="100%" />
-</div>
-
-<br />
-
-### 📱 6. Mobile Native Experience (Android)
-Ergonomic touch controls, mobile thumb bottom navigation, and full offline persistence for Android phones and foldables.
-
-<div align="center">
-  <img src="./docs/screenshots/mobile-view.png" alt="Android Mobile Interface" width="100%" />
-</div>
-
----
-
-## ✨ Key Features
-
-- **🎲 5,000-Trial Monte Carlo Wish Simulator**:
-  - Enter any wish budget (or 1-click sync your actual stash and current pity).
-  - Simulates exact pull trajectories and displays **separate odds & costs** for Character Constellations (**C0–C6**) and Signature Weapons (**R1–R5**).
-  - Includes an interactive pull session roll log showing every 5★ drop and 50/50 / Fate Point outcome.
-- **🌌 Refined Celestial Obsidian UI**:
-  - Dark-mode interface with centered character splash art, balanced typography, and responsive scaling.
-  - Zero text truncation on long weapon and character names (e.g. *Splendor of Tranquil Waters*).
-- **📅 Direct Daily Primogem Count Editor**:
-  - Click any day in the 14-day income chart or recent list to adjust primogem counts directly.
-  - Quick adjustment chips (`+60 Daily`, `+90 Welkin`, `+150 Both`, `+160 Wish`), multi-source attribution, and optional wallet balance sync.
-- **🔄 Dynamic Incremental Wish Sync (Zero Data Loss)**:
-  - Hoyoverse deletes wish records after 6 months; Paimon's Ledger preserves your full lifetime history permanently.
-  - Only imports new pulls made since last sync, with dual-layer deduplication and unbroken pity recalculation.
-- **📤 Native Importer & Multi-Format Exporter**:
-  - 1-click Windows game cache auto-detect and zero-dependency local PowerShell extraction.
-  - Export to Native JSON, Universal UIGF v4.0 standard, Excel CSV (UTF-8 BOM), and Google Sheets TSV.
-- **📊 Spreadsheet Paste Hub**:
-  - Copy rows directly from Excel or Google Sheets (<kbd>Ctrl</kbd> + <kbd>C</kbd>) and paste into the app with automatic delimiter and column detection.
-- **🚀 Built-in App Update Center**:
-  - Automated check on launch and on-demand check with platform-tailored downloads and 100% in-place data safety.
-
----
-
-## 🚀 Installation & Updating
-
-### 🪟 Windows Desktop
-1. Download **`Paimons-Ledger-Setup-1.0.0.exe`** (or **`Paimons-Ledger-Portable.exe`**) from [**Releases**](../../releases/latest).
-2. Run the installer or open the portable executable.
-> *Note:* If Windows SmartScreen appears, click **More info** ➔ **Run anyway**. The app is open-source, safe, and telemetry-free.
-
-### 📱 Android Mobile
-1. Download **`Paimons-Ledger-v1.0.0-Android.apk`** from [**Releases**](../../releases/latest).
-2. Tap the APK to install or update (enable "Install unknown apps" if prompted).
-
-### 🔄 Updating Previous Versions
-- **Windows Setup**: Run the new setup installer—it automatically detects and updates your app in-place without touching saved data.
-- **Windows Portable**: Replace the executable. Data is safely stored in `%APPDATA%\PaimonsLedger`.
-- **Android**: Tap the new APK and choose **Update**. Your existing data remains completely intact.
-
----
-
-## ⌨️ Desktop Keyboard Shortcuts
+## ⌨️ Keyboard shortcuts (Windows)
 
 | Shortcut | Action |
 | :--- | :--- |
-| <kbd>1</kbd> – <kbd>5</kbd> | Switch Tabs: **1** Banners · **2** History · **3** Primogems · **4** Import · **5** Wish Simulator |
-| <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Zoom In (+5%) / Zoom Out (-5%) / Reset Zoom (100%) |
-| <kbd>Ctrl</kbd> + <kbd>E</kbd> | Open Traveler Stash & Primogem Goal modal |
-| <kbd>Ctrl</kbd> + <kbd>,</kbd> | Open Display & Scaling Settings |
-| <kbd>Esc</kbd> | Close active modal dialog |
+| <kbd>1</kbd> – <kbd>5</kbd> | Banners · 5★ History · Primogems · Import · Simulator |
+| <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> | Zoom in / out / reset |
+| <kbd>Ctrl</kbd> + <kbd>E</kbd> | Edit stash and Primogem goal |
+| <kbd>Ctrl</kbd> + <kbd>,</kbd> | Display settings |
+| <kbd>Esc</kbd> | Close the open dialog |
 
----
+## 🔒 Privacy
 
-## 🔒 Privacy & Offline Storage
+- **Your data stays on your device.** Wishes, Primogem logs and settings are stored locally (on Windows in `%APPDATA%\PaimonsLedger`).
+- **No analytics or tracking** of any kind.
+- **Cloud sync is opt-in.** Only if you sign in with Google is your data copied to Firebase, so it can sync between your devices.
 
-- **100% Offline-First**: All wish records, pity counts, Primogem logs, and preferences are stored locally on your device.
-- **Zero Telemetry**: No background telemetry, tracking scripts, or analytics cookies.
-- **Optional Cloud Sync**: Sign in with Google anytime to optionally sync your stash across multiple devices via Firebase.
+The app goes online only for these things:
 
----
+| Request | Why |
+| :--- | :--- |
+| HoYoverse's wish history API | Downloading your wishes when you import with a Wish History link. On Android, where the request can't be made directly, it is relayed through the public `corsproxy.io` service. |
+| GitHub Releases API | Checking for app updates. |
+| Genshin Impact Fandom wiki | Loading character and weapon artwork for banners. |
+| Google Fonts | Loading the app's fonts. |
+| Firebase (Google) | Sign-in and cloud sync, only if you use them. |
 
-## 🛠️ Technology Stack
+## ❓ FAQ
 
-- **Frontend**: React 19 + TypeScript + Tailwind CSS v4 + Vite
-- **Desktop**: Electron 35 + electron-builder (NSIS Installer & Portable x64)
-- **Mobile**: Android SDK 34 + AndroidX WebKit + Gradle 8.5
-- **Simulation**: Monte Carlo binomial CDF probability model (74+ character soft pity, 63+ weapon soft pity, Genshin 5.0+ 1 Fate Point rule)
+**Can I get banned for using this?**
+The app doesn't modify the game, inject anything, or read game memory. It uses the same Wish History link the game opens in its own browser, the same way other well-known wish trackers do.
 
----
+**Will I lose my data if I uninstall or update?**
+Updating never touches your data. To be safe before uninstalling or switching devices, use **Import → Export → Native backup**.
 
-## 📜 Disclaimer & License
+**Can I bring my history from another tracker?**
+Yes, if it can export UIGF (most can). Use **Import → Import backup file**.
 
-*Paimon's Ledger is an unofficial, open-source fan-made companion and is not affiliated with, endorsed, or sponsored by HoYoverse. Genshin Impact and game content are trademarks of HoYoverse.*
+**The pity looks wrong.**
+Pity is calculated from the wishes the app knows about. If your first import was more than 6 months after you started pulling, older wishes are missing from HoYoverse's history. Import an older backup or UIGF file to fill the gap.
+
+## 🛠️ Building from source
+
+Requirements: [Node.js 22](https://nodejs.org/). For the Android build, also JDK 17 and the Android SDK.
+
+```bash
+git clone https://github.com/owcyuwu/PaimonsLedger.git
+```
+
+```bash
+cd PaimonsLedger && npm install --legacy-peer-deps
+```
+
+```bash
+npm run dev
+```
+
+| Command | What it does |
+| :--- | :--- |
+| `npm run dev` | Starts the app in your browser at `http://localhost:3000` |
+| `npm run build` | Regenerates the icons and builds the web app into `dist/` |
+| `npm run dist:exe` | Builds the Windows installer and portable `.exe` into `dist-electron/` (run on Windows) |
+| `npm run build:android` | Builds the web app and copies it into the Android project; then run `./gradlew assembleRelease` in `android/` |
+| `npm run lint` | Type-checks the project |
+
+The app icon is drawn in code in [`scripts/generate-icon.js`](scripts/generate-icon.js), which writes every Windows, web and Android icon size. Edit it there rather than replacing the PNGs.
+
+### Releases
+
+[`.github/workflows/build-exe.yml`](.github/workflows/build-exe.yml) builds Windows and Android on every push to `main`. To publish a release, bump `version` in `package.json`, update [`RELEASE_NOTES.md`](RELEASE_NOTES.md), and push a tag such as `v1.0.1` (or run the workflow manually from the Actions tab).
+
+**Tech stack:** React 19, TypeScript, Tailwind CSS 4 and Vite; Electron for Windows; a native Android WebView shell; optional Firebase for sync.
+
+## 🤝 Contributing
+
+Bug reports and ideas are welcome in [Issues](https://github.com/owcyuwu/PaimonsLedger/issues). For code changes, open a pull request and run `npm run lint` before submitting.
+
+## 📜 License & disclaimer
 
 Released under the [MIT License](LICENSE).
 
+Paimon's Ledger is an unofficial fan project and is not affiliated with or endorsed by HoYoverse. Genshin Impact, its characters and its artwork are trademarks and copyrights of HoYoverse.
+
 <div align="center">
-  <sub>Made with 💙 for Travelers across Teyvat. May your pulls always be golden!</sub>
+  <sub>Made for Travelers across Teyvat. May your pulls be golden ✦</sub>
 </div>

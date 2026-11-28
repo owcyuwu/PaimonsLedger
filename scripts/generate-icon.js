@@ -1,323 +1,238 @@
+/**
+ * Paimon's Ledger icon generator.
+ *
+ * The icon is drawn as vector SVG (see buildIconSvg) and rasterised with resvg, so every
+ * size is sharp and every PNG is valid. Outputs:
+ *   - icon.png, public/icon.png, build/icon.png       512 px master
+ *   - public/icon.ico, public/favicon.ico, build/icon.ico   multi-size Windows icon
+ *   - public/pwa-*.png, public/apple-touch-icon.png   web / PWA icons (maskable has a safe zone)
+ *   - android/.../mipmap-* /ic_launcher(_round).png   legacy Android launcher icons
+ *   - android/.../mipmap-* /ic_launcher_foreground.png + mipmap-anydpi-v26/*.xml  adaptive icon
+ *   - docs/screenshots/icon.png                       README logo
+ *   - docs/icon.svg                                   editable source of the artwork
+ *
+ * Run: node scripts/generate-icon.js   (also runs automatically before `npm run build`)
+ */
 import fs from 'fs';
 import path from 'path';
-import zlib from 'zlib';
+import { Resvg } from '@resvg/resvg-js';
 
-function createCRC32Table() {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let k = 0; k < 8; k++) {
-      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    }
-    table[i] = c;
-  }
-  return table;
-}
+const S = 1024; // artwork coordinate space
+const C = S / 2;
 
-const crcTable = createCRC32Table();
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) {
-    c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 1);
-  }
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function createChunk(type, data) {
-  const typeBuf = Buffer.from(type, 'ascii');
-  const lenBuf = Buffer.alloc(4);
-  lenBuf.writeUInt32BE(data.length, 0);
-
-  const toCrc = Buffer.concat([typeBuf, data]);
-  const crcVal = crc32(toCrc);
-  const crcBuf = Buffer.alloc(4);
-  crcBuf.writeUInt32BE(crcVal, 0);
-
-  return Buffer.concat([lenBuf, typeBuf, data, crcBuf]);
-}
-
-/**
- * Generate a ultra-sharp, high-contrast, faceted Genshin Primogem icon
- */
-function generateSharpenedPrimogemPNG(size) {
-  const width = size;
-  const height = size;
-  const rawData = Buffer.alloc(height * (width * 4 + 1));
-
-  const cx = width / 2;
-  const cy = height / 2;
-  const rOuter = size * 0.46; // Rounded badge outer radius
-
-  let offset = 0;
-  for (let y = 0; y < height; y++) {
-    rawData[offset++] = 0; // PNG Filter: None
-    const dy = y - cy;
-
-    for (let x = 0; x < width; x++) {
-      const dx = x - cx;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-
-      let r = 0, g = 0, b = 0, a = 0;
-
-      if (dist <= rOuter) {
-        a = 255;
-        // Anti-aliased outer edge
-        if (dist > rOuter - 1.5) {
-          a = Math.floor(Math.max(0, Math.min(255, (rOuter - dist) / 1.5 * 255)));
-        }
-
-        // 1. Deep Midnight Celestial Background (#090e1a to #121d36)
-        const bgFactor = dist / rOuter;
-        r = Math.floor(9 + (1 - bgFactor) * 16);
-        g = Math.floor(14 + (1 - bgFactor) * 22);
-        b = Math.floor(26 + (1 - bgFactor) * 40);
-
-        // 2. Crisp Gold Metallic Border Rim
-        const rimWidth = Math.max(1.5, size * 0.035);
-        if (dist >= rOuter - rimWidth) {
-          const rimPos = (dist - (rOuter - rimWidth)) / rimWidth;
-          // Shimmering gold gradient
-          const angle = Math.atan2(dy, dx);
-          const goldShine = 0.5 + 0.5 * Math.sin(angle * 2 + 1.2);
-          r = Math.floor(220 + 35 * goldShine);
-          g = Math.floor(165 + 40 * goldShine);
-          b = Math.floor(45 + 30 * goldShine);
-        }
-
-        // 3. Paimon's Celestial Golden Halo Ring (upper crown arc)
-        const haloY = cy - size * 0.26;
-        const hdx = dx / 1.45;
-        const hdy = (y - haloY);
-        const haloDist = Math.sqrt(hdx * hdx + hdy * hdy);
-        const haloR = size * 0.17;
-        const haloThickness = Math.max(1.5, size * 0.026);
-        if (dy < 0 && Math.abs(haloDist - haloR) < haloThickness) {
-          const haloIntensity = 1 - Math.abs(haloDist - haloR) / haloThickness;
-          r = Math.floor(r * (1 - haloIntensity) + 252 * haloIntensity);
-          g = Math.floor(g * (1 - haloIntensity) + 211 * haloIntensity);
-          b = Math.floor(b * (1 - haloIntensity) + 77 * haloIntensity);
-        }
-
-        // 4. SHARP FACETED PRIMOGEM STAR
-        // Exact 4-pointed diamond star curve: (|dx|/Rx)^0.6 + (|dy|/Ry)^0.6 <= 1
-        const rx = size * 0.38;
-        const ry = size * 0.38;
-        const nx = Math.abs(dx) / rx;
-        const ny = Math.abs(dy) / ry;
-        const starMetric = Math.pow(nx, 0.62) + Math.pow(ny, 0.62);
-
-        if (starMetric <= 1.0) {
-          // Inside Primogem star!
-          const starIntensity = Math.max(0, 1.0 - starMetric);
-
-          // Determine crystal facet quadrant & direction
-          // Top-Left, Top-Right, Bottom-Left, Bottom-Right
-          if (dy <= 0) {
-            // UPPER HALF: Bright Cyan, Sky Blue, and Celestia Gold
-            if (dx <= 0) {
-              // Top-Left Facet: Luminous Cyan / Turquoise
-              const f = Math.max(0, 1 - Math.sqrt(dx*dx + dy*dy) / (size * 0.35));
-              r = Math.floor(30 + f * 100);
-              g = Math.floor(180 + f * 70);
-              b = Math.floor(240 + f * 15);
-            } else {
-              // Top-Right Facet: Radiant Sky Blue / Ice
-              const f = Math.max(0, 1 - Math.sqrt(dx*dx + dy*dy) / (size * 0.35));
-              r = Math.floor(70 + f * 120);
-              g = Math.floor(210 + f * 45);
-              b = Math.floor(255);
-            }
-          } else {
-            // LOWER HALF: Royal Amethyst, Twilight Violet, and Rose
-            if (dx <= 0) {
-              // Bottom-Left Facet: Deep Indigo Violet
-              const f = Math.max(0, 1 - Math.sqrt(dx*dx + dy*dy) / (size * 0.35));
-              r = Math.floor(140 + f * 60);
-              g = Math.floor(80 + f * 60);
-              b = Math.floor(235 + f * 20);
-            } else {
-              // Bottom-Right Facet: Radiant Magenta / Purple
-              const f = Math.max(0, 1 - Math.sqrt(dx*dx + dy*dy) / (size * 0.35));
-              r = Math.floor(180 + f * 65);
-              g = Math.floor(70 + f * 50);
-              b = Math.floor(225 + f * 30);
-            }
-          }
-
-          // Sharp facet line crease (along vertical and horizontal axes)
-          const creaseX = Math.abs(dx) / (size * 0.015);
-          const creaseY = Math.abs(dy) / (size * 0.015);
-          if (creaseX < 1.0 || creaseY < 1.0) {
-            const creaseBright = Math.min(1.0, Math.max(0, 1 - Math.min(creaseX, creaseY)));
-            r = Math.floor(r * (1 - creaseBright * 0.6) + 255 * (creaseBright * 0.6));
-            g = Math.floor(g * (1 - creaseBright * 0.6) + 255 * (creaseBright * 0.6));
-            b = Math.floor(b * (1 - creaseBright * 0.6) + 255 * (creaseBright * 0.6));
-          }
-
-          // Brilliant Center Core Highlight
-          const coreDist = Math.sqrt(dx * dx + dy * dy);
-          const coreR = size * 0.085;
-          if (coreDist <= coreR) {
-            const coreFactor = 1.0 - (coreDist / coreR);
-            r = Math.floor(r * (1 - coreFactor) + 255 * coreFactor);
-            g = Math.floor(g * (1 - coreFactor) + 255 * coreFactor);
-            b = Math.floor(b * (1 - coreFactor) + 255 * coreFactor);
-          }
-
-          // Sharp Outer Rim Border for the Star
-          if (starMetric >= 0.88) {
-            const borderGlow = (starMetric - 0.88) / 0.12;
-            r = Math.floor(r * (1 - borderGlow) + 255 * borderGlow);
-            g = Math.floor(g * (1 - borderGlow) + 240 * borderGlow);
-            b = Math.floor(b * (1 - borderGlow) + 200 * borderGlow);
-          }
-        }
-
-        // 5. Four Sparkling Star Accents around the primogem
-        const sparkles = [
-          { sx: cx - size * 0.28, sy: cy - size * 0.16, sz: size * 0.035 },
-          { sx: cx + size * 0.28, sy: cy - size * 0.16, sz: size * 0.035 },
-          { sx: cx - size * 0.25, sy: cy + size * 0.20, sz: size * 0.03 },
-          { sx: cx + size * 0.25, sy: cy + size * 0.20, sz: size * 0.03 },
-        ];
-
-        for (const sp of sparkles) {
-          const spDist = Math.abs(x - sp.sx) + Math.abs(y - sp.sy);
-          if (spDist <= sp.sz) {
-            const spBright = 1 - (spDist / sp.sz);
-            r = Math.floor(r * (1 - spBright) + 255 * spBright);
-            g = Math.floor(g * (1 - spBright) + 245 * spBright);
-            b = Math.floor(b * (1 - spBright) + 160 * spBright);
-          }
-        }
-      }
-
-      rawData[offset++] = r;
-      rawData[offset++] = g;
-      rawData[offset++] = b;
-      rawData[offset++] = a;
-    }
-  }
-
-  // PNG Header
-  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-
-  // IHDR
-  const ihdrData = Buffer.alloc(13);
-  ihdrData.writeUInt32BE(width, 0);
-  ihdrData.writeUInt32BE(height, 4);
-  ihdrData[8] = 8; // bit depth
-  ihdrData[9] = 6; // color type: RGBA
-  ihdrData[10] = 0; // compression
-  ihdrData[11] = 0; // filter
-  ihdrData[12] = 0; // interlace
-  const ihdrChunk = createChunk('IHDR', ihdrData);
-
-  // IDAT (Deflated raw data)
-  const compressed = zlib.deflateSync(rawData, { level: 9 });
-  const idatChunk = createChunk('IDAT', compressed);
-
-  // IEND
-  const iendChunk = createChunk('IEND', Buffer.alloc(0));
-
-  return Buffer.concat([signature, ihdrChunk, idatChunk, iendChunk]);
-}
-
-/**
- * Creates a compliant multi-resolution Windows ICO file containing
- * 256x256, 128x128, 64x64, 48x48, 32x32, and 16x16 PNG images
- */
-function createMultiResolutionICO(sizes) {
-  const pngs = sizes.map((sz) => ({
-    size: sz,
-    buffer: generateSharpenedPrimogemPNG(sz),
-  }));
-
-  const numImages = pngs.length;
-
-  // 6-byte ICO header
-  const header = Buffer.alloc(6);
-  header.writeUInt16LE(0, 0); // Reserved (must be 0)
-  header.writeUInt16LE(1, 2); // 1 = ICO format
-  header.writeUInt16LE(numImages, 4); // Number of images
-
-  // 16 bytes per image directory entry
-  let currentOffset = 6 + 16 * numImages;
-  const entries = [];
-
-  for (const item of pngs) {
-    const entry = Buffer.alloc(16);
-    const szByte = item.size >= 256 ? 0 : item.size;
-    entry.writeUInt8(szByte, 0); // Width
-    entry.writeUInt8(szByte, 1); // Height
-    entry.writeUInt8(0, 2); // Colors (0 = >=8bpp)
-    entry.writeUInt8(0, 3); // Reserved
-    entry.writeUInt16LE(1, 4); // Color planes
-    entry.writeUInt16LE(32, 6); // Bits per pixel (32 = RGBA)
-    entry.writeUInt32LE(item.buffer.length, 8); // Size of image data
-    entry.writeUInt32LE(currentOffset, 12); // Offset to image data
-
-    entries.push(entry);
-    currentOffset += item.buffer.length;
-  }
-
-  const allBuffers = [
-    header,
-    ...entries,
-    ...pngs.map((item) => item.buffer),
-  ];
-
-  return {
-    icoBuffer: Buffer.concat(allBuffers),
-    png256: pngs[0].buffer,
+/** Four-pointed primogem star made of 8 facets, centred on (C, C). */
+function primogem({ simple = false } = {}) {
+  const tip = 350; // distance from centre to each tip
+  const waist = 150; // distance from centre to the concave "waist" on each diagonal
+  const w = waist / Math.SQRT2;
+  const tips = {
+    top: [C, C - tip],
+    right: [C + tip, C],
+    bottom: [C, C + tip],
+    left: [C - tip, C],
   };
+  const waists = {
+    tr: [C + w, C - w],
+    br: [C + w, C + w],
+    bl: [C - w, C + w],
+    tl: [C - w, C - w],
+  };
+  // Slight inward bow on each edge for the classic curved primogem silhouette
+  const edge = (a, b) => {
+    const mx = (a[0] + b[0]) / 2;
+    const my = (a[1] + b[1]) / 2;
+    const k = 0.12;
+    const cx = mx + (C - mx) * k;
+    const cy = my + (C - my) * k;
+    return `Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  };
+  const facet = (t, wp, fill) =>
+    `<path d="M ${C} ${C} L ${t[0]} ${t[1]} ${edge(t, wp)} Z" fill="${fill}"/>`;
+
+  const outline =
+    `M ${tips.top.join(' ')} ${edge(tips.top, waists.tr)} ${edge(waists.tr, tips.right)} ` +
+    `${edge(tips.right, waists.br)} ${edge(waists.br, tips.bottom)} ` +
+    `${edge(tips.bottom, waists.bl)} ${edge(waists.bl, tips.left)} ` +
+    `${edge(tips.left, waists.tl)} ${edge(waists.tl, tips.top)} Z`;
+
+  return `
+    <g>
+      ${facet(tips.top, waists.tl, 'url(#fTopL)')}
+      ${facet(tips.top, waists.tr, 'url(#fTopR)')}
+      ${facet(tips.right, waists.tr, 'url(#fRightT)')}
+      ${facet(tips.right, waists.br, 'url(#fRightB)')}
+      ${facet(tips.bottom, waists.br, 'url(#fBotR)')}
+      ${facet(tips.bottom, waists.bl, 'url(#fBotL)')}
+      ${facet(tips.left, waists.bl, 'url(#fLeftB)')}
+      ${facet(tips.left, waists.tl, 'url(#fLeftT)')}
+      ${simple ? '' : `
+      <path d="M ${C} ${C - tip + 40} L ${C} ${C + tip - 40} M ${C - tip + 40} ${C} L ${C + tip - 40} ${C}"
+            stroke="#ffffff" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round"/>
+      <path d="M ${C} ${C - 70} L ${C + 70} ${C} L ${C} ${C + 70} L ${C - 70} ${C} Z" fill="url(#core)"/>`}
+      <path d="${outline}" fill="none" stroke="url(#gold)" stroke-width="${simple ? 34 : 18}" stroke-linejoin="miter" stroke-miterlimit="10"/>
+    </g>`;
 }
 
-// Generate files
-const publicDir = path.resolve('public');
-const buildDir = path.resolve('build');
-
-if (!fs.existsSync(publicDir)) fs.mkdirSync(publicDir, { recursive: true });
-if (!fs.existsSync(buildDir)) fs.mkdirSync(buildDir, { recursive: true });
-
-// Standard Windows icon resolutions
-const standardSizes = [256, 128, 64, 48, 32, 16];
-const { icoBuffer, png256 } = createMultiResolutionICO(standardSizes);
-
-fs.writeFileSync(path.join(publicDir, 'icon.png'), png256);
-fs.writeFileSync(path.resolve('icon.png'), png256);
-fs.writeFileSync(path.join(publicDir, 'icon.ico'), icoBuffer);
-fs.writeFileSync(path.join(publicDir, 'favicon.ico'), icoBuffer);
-fs.writeFileSync(path.join(buildDir, 'icon.ico'), icoBuffer);
-fs.writeFileSync(path.join(buildDir, 'icon.png'), png256);
-
-// PWA & Mobile Web Icons
-const png192 = generateSharpenedPrimogemPNG(192);
-const png512 = generateSharpenedPrimogemPNG(512);
-const png180 = generateSharpenedPrimogemPNG(180);
-
-fs.writeFileSync(path.join(publicDir, 'pwa-192x192.png'), png192);
-fs.writeFileSync(path.join(publicDir, 'pwa-512x512.png'), png512);
-fs.writeFileSync(path.join(publicDir, 'pwa-maskable-512x512.png'), png512);
-fs.writeFileSync(path.join(publicDir, 'apple-touch-icon.png'), png180);
-
-// Android Native App Mipmap Icons
-const androidResDir = path.resolve('android/app/src/main/res');
-const androidMipmaps = [
-  { folder: 'mipmap-mdpi', size: 48 },
-  { folder: 'mipmap-hdpi', size: 72 },
-  { folder: 'mipmap-xhdpi', size: 96 },
-  { folder: 'mipmap-xxhdpi', size: 144 },
-  { folder: 'mipmap-xxxhdpi', size: 192 },
-];
-
-for (const { folder, size } of androidMipmaps) {
-  const targetDir = path.join(androidResDir, folder);
-  if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
-  const iconBuf = size === 192 ? png192 : generateSharpenedPrimogemPNG(size);
-  fs.writeFileSync(path.join(targetDir, 'ic_launcher.png'), iconBuf);
-  fs.writeFileSync(path.join(targetDir, 'ic_launcher_round.png'), iconBuf);
+/** Small four-point sparkle */
+function sparkle(x, y, r, opacity = 1) {
+  const i = r * 0.22;
+  return `<path d="M ${x} ${y - r} Q ${x + i} ${y - i} ${x + r} ${y} Q ${x + i} ${y + i} ${x} ${y + r} Q ${x - i} ${y + i} ${x - r} ${y} Q ${x - i} ${y - i} ${x} ${y - r} Z" fill="#ffe7a3" opacity="${opacity}"/>`;
 }
 
-console.log('Successfully generated Windows, PWA, and Android native icons!');
+/**
+ * @param {object} o
+ * @param {'rounded'|'circle'|'square'|'none'} o.shape  background shape ('none' = transparent, foreground only)
+ * @param {number} o.scale     scale of the artwork inside the canvas (safe-zone control)
+ * @param {boolean} o.simple   reduced detail for tiny sizes (16-32 px)
+ * @param {boolean} o.backgroundOnly  render only the background layer
+ */
+function buildIconSvg({ shape = 'rounded', scale = 1, simple = false, backgroundOnly = false } = {}) {
+  const defs = `
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="34%" r="78%">
+      <stop offset="0%" stop-color="#2b3a86"/>
+      <stop offset="45%" stop-color="#151c45"/>
+      <stop offset="100%" stop-color="#070a18"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7fdcff" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#6a7bff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#6a7bff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff3c4"/>
+      <stop offset="40%" stop-color="#f6c55a"/>
+      <stop offset="100%" stop-color="#c98a1f"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe9a8" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#d9a441" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ffe9a8" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="fTopL"  x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#9eeaff"/></linearGradient>
+    <linearGradient id="fTopR"  x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7fd6ff"/><stop offset="100%" stop-color="#3b8ff0"/></linearGradient>
+    <linearGradient id="fRightT" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#c4f2ff"/><stop offset="100%" stop-color="#78c9ff"/></linearGradient>
+    <linearGradient id="fRightB" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#5a7cf2"/><stop offset="100%" stop-color="#3d4fc9"/></linearGradient>
+    <linearGradient id="fBotR"  x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7b62f0"/><stop offset="100%" stop-color="#4a2fb8"/></linearGradient>
+    <linearGradient id="fBotL"  x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b9a6ff"/><stop offset="100%" stop-color="#8a63f2"/></linearGradient>
+    <linearGradient id="fLeftB" x1="1" y1="0" x2="0" y2="0"><stop offset="0%" stop-color="#8f9cff"/><stop offset="100%" stop-color="#6a6fe6"/></linearGradient>
+    <linearGradient id="fLeftT" x1="1" y1="0" x2="0" y2="0"><stop offset="0%" stop-color="#e6faff"/><stop offset="100%" stop-color="#9fdcff"/></linearGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>`;
 
+  let bg = '';
+  if (shape === 'rounded') {
+    bg = `<rect x="32" y="32" width="${S - 64}" height="${S - 64}" rx="220" fill="url(#bg)"/>
+      <rect x="58" y="58" width="${S - 116}" height="${S - 116}" rx="196" fill="none" stroke="url(#rim)" stroke-width="${simple ? 26 : 12}"/>`;
+  } else if (shape === 'circle') {
+    bg = `<circle cx="${C}" cy="${C}" r="${C - 24}" fill="url(#bg)"/>
+      <circle cx="${C}" cy="${C}" r="${C - 50}" fill="none" stroke="url(#rim)" stroke-width="12"/>`;
+  } else if (shape === 'square') {
+    bg = `<rect width="${S}" height="${S}" fill="url(#bg)"/>`;
+  }
+
+  // Faint constellation dust in the background
+  const dust = simple
+    ? ''
+    : [
+        [214, 238, 5], [818, 214, 4], [178, 742, 4], [852, 806, 5], [300, 880, 3],
+        [742, 132, 3], [118, 470, 3], [904, 540, 3], [640, 896, 3], [380, 120, 3],
+      ]
+        .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfe8ff" opacity="0.55"/>`)
+        .join('');
+
+  const art = simple
+    ? primogem({ simple: true })
+    : `
+      <ellipse cx="${C}" cy="${C}" rx="300" ry="300" fill="url(#glow)"/>
+      <ellipse cx="${C}" cy="${C + 8}" rx="410" ry="112" fill="none" stroke="url(#gold)" stroke-width="10" stroke-opacity="0.7" transform="rotate(-20 ${C} ${C})"/>
+      ${primogem()}
+      ${sparkle(786, 250, 58)}
+      ${sparkle(262, 790, 40, 0.9)}
+      ${sparkle(840, 360, 22, 0.8)}`;
+
+  const t = `translate(${C} ${C}) scale(${scale}) translate(${-C} ${-C})`;
+  const background = shape === 'none' ? '' : `${bg}${dust}`;
+  const foreground = backgroundOnly ? '' : `<g transform="${t}">${art}</g>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">${defs}${background}${foreground}</svg>`;
+}
+
+function render(svg, size) {
+  return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: size } }).render().asPng());
+}
+
+/** Multi-image ICO with PNG-compressed entries (supported since Windows Vista) */
+function buildIco(entries) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(entries.length, 4);
+  let offset = 6 + 16 * entries.length;
+  const dir = entries.map(({ size, png }) => {
+    const e = Buffer.alloc(16);
+    e.writeUInt8(size >= 256 ? 0 : size, 0);
+    e.writeUInt8(size >= 256 ? 0 : size, 1);
+    e.writeUInt8(0, 2);
+    e.writeUInt8(0, 3);
+    e.writeUInt16LE(1, 4);
+    e.writeUInt16LE(32, 6);
+    e.writeUInt32LE(png.length, 8);
+    e.writeUInt32LE(offset, 12);
+    offset += png.length;
+    return e;
+  });
+  return Buffer.concat([header, ...dir, ...entries.map((e) => e.png)]);
+}
+
+function write(file, data) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, data);
+}
+
+const iconSvg = (size) => buildIconSvg({ shape: 'rounded', simple: size <= 32 });
+
+// Master PNG + README logo + editable SVG source
+const master = render(iconSvg(512), 512);
+write(path.resolve('icon.png'), master);
+write(path.resolve('public/icon.png'), master);
+write(path.resolve('build/icon.png'), master);
+write(path.resolve('docs/screenshots/icon.png'), render(iconSvg(256), 256));
+write(path.resolve('docs/icon.svg'), buildIconSvg({ shape: 'rounded' }));
+
+// Windows ICO (installer, exe, window, favicon)
+const ico = buildIco([256, 128, 64, 48, 32, 24, 16].map((size) => ({ size, png: render(iconSvg(size), size) })));
+write(path.resolve('public/icon.ico'), ico);
+write(path.resolve('public/favicon.ico'), ico);
+write(path.resolve('build/icon.ico'), ico);
+
+// Web / PWA. The maskable icon is full-bleed with the artwork inside the 80% safe zone.
+write(path.resolve('public/pwa-192x192.png'), render(iconSvg(192), 192));
+write(path.resolve('public/pwa-512x512.png'), render(iconSvg(512), 512));
+write(path.resolve('public/pwa-maskable-512x512.png'), render(buildIconSvg({ shape: 'square', scale: 0.78 }), 512));
+write(path.resolve('public/apple-touch-icon.png'), render(buildIconSvg({ shape: 'square', scale: 0.9 }), 180));
+
+// Android: legacy launcher icons (Android 7.x) + adaptive icon layers (Android 8+)
+const res = path.resolve('android/app/src/main/res');
+const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+for (const [name, k] of Object.entries(densities)) {
+  const dir = path.join(res, `mipmap-${name}`);
+  write(path.join(dir, 'ic_launcher.png'), render(iconSvg(48 * k), 48 * k));
+  write(path.join(dir, 'ic_launcher_round.png'), render(buildIconSvg({ shape: 'circle', scale: 0.92 }), 48 * k));
+  // Adaptive layers are 108dp; the launcher mask shows roughly the centre 72dp.
+  write(path.join(dir, 'ic_launcher_foreground.png'), render(buildIconSvg({ shape: 'none', scale: 0.62 }), 108 * k));
+  write(path.join(dir, 'ic_launcher_background.png'), render(buildIconSvg({ shape: 'square', backgroundOnly: true }), 108 * k));
+}
+const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+`;
+write(path.join(res, 'mipmap-anydpi-v26/ic_launcher.xml'), adaptiveXml);
+write(path.join(res, 'mipmap-anydpi-v26/ic_launcher_round.xml'), adaptiveXml);
+
+console.log('Generated Windows, web/PWA and Android icons.');
