@@ -33,7 +33,7 @@ export type ProgressCallback = (statusText: string) => void;
  * Universal Gacha Fetcher:
  * 1. Checks if running inside Electron (via native IPC or direct fetch without CORS)
  * 2. Tries local backend /api/gacha/import-url
- * 3. Falls back to direct client-side fetch or public CORS proxy if on static web
+ * 3. Falls back to a direct client-side fetch (no third-party proxies are ever used)
  */
 export async function fetchGachaWishesUniversal(
   rawUrl: string,
@@ -42,6 +42,13 @@ export async function fetchGachaWishesUniversal(
   const trimmed = rawUrl.trim();
   if (!trimmed) {
     throw new Error('Please enter a valid Wish History link');
+  }
+
+  // Wish link import is not offered on Android: the WebView can't call HoYoverse directly.
+  if (!window.electronAPI && /android/i.test(navigator.userAgent || '')) {
+    throw new Error(
+      'Wish link import is only available in the Windows app. Import on your PC and load the backup here, or add wishes manually.'
+    );
   }
 
   // 1. If running in Electron with IPC support:
@@ -78,7 +85,7 @@ export async function fetchGachaWishesUniversal(
     console.warn('Backend proxy unavailable, switching to direct/fallback fetcher:', backendErr);
   }
 
-  // 3. Client-Side Direct Fetcher (works in Electron without server or with CORS proxy fallback)
+  // 3. Client-side direct fetch (only succeeds where the browser allows it; no proxies)
   return await fetchGachaClientSide(trimmed, onProgress);
 }
 
@@ -123,8 +130,6 @@ async function fetchGachaClientSide(
     chronicled: 0,
   };
 
-  let useProxy = false;
-
   for (const banner of gachaTypes) {
     onProgress?.(`Importing ${banner.title} wishes...`);
     let page = 1;
@@ -144,24 +149,13 @@ async function fetchGachaClientSide(
       targetUrl.searchParams.set('size', '20');
       targetUrl.searchParams.set('end_id', lastId);
 
-      let fetchUrl = targetUrl.toString();
-      if (useProxy) {
-        fetchUrl = `https://corsproxy.io/?url=${encodeURIComponent(targetUrl.toString())}`;
-      }
-
       let res: Response;
       try {
-        res = await fetch(fetchUrl);
-      } catch (networkErr) {
-        // If first attempt failed with CORS / network error, switch to CORS proxy
-        if (!useProxy) {
-          useProxy = true;
-          onProgress?.(`Connecting via secure proxy for ${banner.title}...`);
-          const proxyUrl = `https://corsproxy.io/?url=${encodeURIComponent(targetUrl.toString())}`;
-          res = await fetch(proxyUrl);
-        } else {
-          throw new Error('Network error connecting to Hoyoverse servers. Please check your internet connection.');
-        }
+        res = await fetch(targetUrl.toString());
+      } catch {
+        throw new Error(
+          'Could not reach HoYoverse servers from here. Use the Windows app to import with your Wish History link.'
+        );
       }
 
       if (!res.ok) {
