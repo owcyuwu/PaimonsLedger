@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+@layer utilities {
+  /* Windows desktop slim scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.2);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(245, 158, 11, 0.5);
+  }
+
+  /* Hide scrollbar utility */
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Celestial Acrylic glass surfaces */
+  .acrylic-card {
+    background: linear-gradient(135deg, rgba(16, 22, 38, 0.88) 0%, rgba(10, 14, 26, 0.94) 100%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 12px 40px -8px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+  }
+
+  .acrylic-card-hover {
+    transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .acrylic-card-hover:hover {
+      border-color: rgba(245, 158, 11, 0.35);
+      box-shadow: 0 16px 48px -10px rgba(0, 0, 0, 0.6), 0 0 20px -5px rgba(245, 158, 11, 0.15);
+      transform: translateY(-2px);
+    }
+  }
+
+  .acrylic-header {
+    background: rgba(9, 13, 23, 0.88);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Shimmer gradient for 5-star elements */
+  .gold-shimmer {
+    background: linear-gradient(
+      90deg,
+      #fef08a 0%,
+      #f59e0b 25%,
+      #fbbf24 50%,
+      #d97706 75%,
+      #fef08a 100%
+    );
+    background-size: 200% auto;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: goldShimmer 4s linear infinite;
+  }
+
+  /* Android & Mobile edge-to-edge safe area support */
+  .safe-area-bottom {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .safe-area-top {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+  }
+}
+
+@keyframes goldShimmer {
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
+}
+
+@keyframes subtleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-subtle-float {
+  animation: subtleFloat 4s ease-in-out infinite;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  background-color: #070910;
+  color: #f1f5f9;
+  overflow-x: hidden;
+  user-select: none;
+}
+
+/* Allow text selection inside inputs and data fields */
+input, textarea, [data-selectable="true"] {
+  user-select: text;
+}
+
+/* Disable browser default spin stepper buttons on number inputs */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* ---------- Responsiveness & polish ---------- */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+/* Remove the grey flash Android/iOS draw over tapped elements */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tap without the 300ms double-tap-zoom delay on buttons and links */
+button, a, [role="button"], input, select, label {
+  touch-action: manipulation;
+}
+
+/* Visible keyboard focus everywhere, without showing rings on mouse/touch clicks */
+:focus-visible {
+  outline: 2px solid rgba(251, 191, 36, 0.85);
+  outline-offset: 2px;
+  border-radius: 0.6rem;
+}
+
+/* Soft entrance when switching tabs */
+@keyframes tabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tab-enter {
+  animation: tabEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tabular numbers keep counters from jittering as values change */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Honour the OS "reduce motion" setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

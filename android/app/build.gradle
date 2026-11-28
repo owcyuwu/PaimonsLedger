@@ -1,0 +1,62 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// App version comes from the repo's package.json (single source of truth).
+// versionCode is derived from it (1.2.3 -> 10203) so every release increases it.
+def appVersion = new JsonSlurper().parse(file('../../package.json')).version.toString()
+def appVersionParts = appVersion.tokenize('.')
+def appVersionCode = appVersionParts[0].toInteger() * 10000 +
+        appVersionParts[1].toInteger() * 100 +
+        appVersionParts[2].replaceAll(/\D.*$/, '').toInteger()
+
+android {
+    namespace 'com.paimonsledger.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.paimonsledger.app"
+        minSdk 24
+        targetSdk 34
+        versionCode appVersionCode
+        versionName appVersion
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        vectorDrawables {
+            useSupportLibrary true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.debug
+        }
+        debug {
+            applicationIdSuffix ".debug"
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.webkit:webkit:1.10.0'
+    implementation 'androidx.core:core:1.12.0'
+    implementation 'androidx.activity:activity:1.8.2'
+}

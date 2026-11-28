@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with Primogem wallet and preferences",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User Firebase Auth UID"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of traveler",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address",
+          "maxLength": 150
+        },
+        "currentPrimogems": {
+          "type": "number",
+          "description": "Current Primogem count"
+        },
+        "currentIntertwinedFates": {
+          "type": "number",
+          "description": "Current Intertwined Fates count"
+        },
+        "currentAcquaintFates": {
+          "type": "number",
+          "description": "Current Acquaint Fates count"
+        },
+        "targetCharacter": {
+          "type": "string",
+          "description": "Target Genshin character",
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last update"
+        }
+      },
+      "required": ["userId", "currentPrimogems", "currentIntertwinedFates", "currentAcquaintFates"]
+    },
+    "Wish": {
+      "title": "Wish",
+      "description": "A single Genshin Impact gacha wish pull",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner user ID"
+        },
+        "bannerType": {
+          "type": "string",
+          "description": "Banner type: character, weapon, standard, or chronicled",
+          "enum": ["character", "weapon", "standard", "chronicled"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of character or weapon",
+          "maxLength": 100
+        },
+        "itemType": {
+          "type": "string",
+          "description": "Character or weapon",
+          "enum": ["character", "weapon"]
+        },
+        "rarity": {
+          "type": "number",
+          "description": "3, 4, or 5 star rarity"
+        },
+        "pity": {
+          "type": "number",
+          "description": "Pity count at which this item was pulled"
+        },
+        "time": {
+          "type": "string",
+          "description": "Timestamp of the pull"
+        },
+        "isWon5050": {
+          "type": "boolean",
+          "description": "Whether 50/50 was won for 5-star"
+        },
+        "guaranteed": {
+          "type": "boolean",
+          "description": "Whether this pull was guaranteed"
+        }
+      },
+      "required": ["userId", "bannerType", "name", "itemType", "rarity", "pity", "time"]
+    },
+    "PrimogemLog": {
+      "title": "PrimogemLog",
+      "description": "Log of Primogems earned on a specific date",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner user ID"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date string YYYY-MM-DD",
+          "maxLength": 20
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of Primogems earned"
+        },
+        "source": {
+          "type": "string",
+          "description": "Source of Primogems",
+          "maxLength": 50
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional notes or details",
+          "maxLength": 200
+        }
+      },
+      "required": ["userId", "date", "amount", "source"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Traveler profile, fate inventory, and settings"
+    },
+    "/users/{userId}/wishes/{wishId}": {
+      "schema": {
+        "$ref": "#/entities/Wish"
+      },
+      "description": "Individual wish pull logs for the traveler"
+    },
+    "/users/{userId}/primogemLogs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/PrimogemLog"
+      },
+      "description": "Primogem earnings history by day and source"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Paimon's Wish & Pity Ledger",
+  "description": "Genshin Impact wish tracker, banner pity counter, 5-star history, Primogem income manager, and AI Paimon wish companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

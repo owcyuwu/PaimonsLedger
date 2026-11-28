@@ -1,0 +1,17 @@
+node_modules/
+build/*
+!build/icon.ico
+!build/icon.png
+dist/
+dist-electron/
+dist-android/
+.gradle/
+android/.gradle/
+android/app/build/
+android/build/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+.aistudio/

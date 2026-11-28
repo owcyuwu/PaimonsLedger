@@ -1,0 +1,296 @@
+name: Build Windows & Android Releases
+
+# - Push to main/master: build only. The installer and APK are downloadable from the
+#   run's Artifacts section for 1 day (handy for testing while the repo is private).
+# - Publish a GitHub Release: Actions tab -> "Run workflow", or push a tag like v1.0.0.
+#   The tag defaults to v + the version in package.json; notes come from RELEASE_NOTES.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag override (leave empty to use v + the version in package.json)'
+        required: false
+        default: ''
+        type: string
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+
+jobs:
+  build-windows:
+    name: Build Windows Executables (Installer & Portable x64)
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Dependencies
+        shell: pwsh
+        run: |
+          if (Test-Path package-lock.json) { Remove-Item package-lock.json -Force }
+          npm install --legacy-peer-deps
+          npm install @rolldown/binding-win32-x64-msvc --save-optional --legacy-peer-deps
+
+      - name: Generate High-Resolution Windows & Mobile Icons
+        run: node scripts/generate-icon.js
+
+      - name: Build Web Application
+        run: npm run build
+
+      - name: Verify GitHub Environment & Authentication
+        shell: pwsh
+        run: |
+          Write-Host "=== GitHub Packaging Pre-Flight Diagnostics ==="
+          if (-not $env:GH_TOKEN) {
+            Write-Host "::warning::GH_TOKEN is not set in the environment. Auto-publish will be skipped."
+          } else {
+            Write-Host "✓ GH_TOKEN detected in environment (Length: $($env:GH_TOKEN.Length) characters)."
+          }
+          Write-Host "Runner OS: $env:RUNNER_OS ($env:PROCESSOR_ARCHITECTURE)"
+          Write-Host "Target Architecture: x64"
+          Write-Host "Repository: $env:GITHUB_REPOSITORY"
+          Write-Host "============================================="
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compile Windows Installer & Portable Executables (x64)
+        shell: pwsh
+        run: |
+          Write-Host "Starting electron-builder packaging with --publish never..."
+          $buildOutput = & npx electron-builder --win --x64 --publish never 2>&1
+          $exitCode = $LASTEXITCODE
+
+          $buildOutput | ForEach-Object { Write-Host $_ }
+
+          if ($exitCode -ne 0) {
+            $outputString = $buildOutput | Out-String
+            $isAuthError = ($outputString -match "Personal Access Token" -or `
+                            $outputString -match "GH_TOKEN" -or `
+                            $outputString -match "GITHUB_TOKEN" -or `
+                            $outputString -match "Bad credentials" -or `
+                            $outputString -match "401" -or `
+                            $outputString -match "403" -or `
+                            $outputString -match "HttpError")
+
+            Write-Host "========================================================================" -ForegroundColor Red
+            Write-Host "                 [WINDOWS PACKAGING FAILURE DIAGNOSTIC]                 " -ForegroundColor Red
+            Write-Host "========================================================================" -ForegroundColor Red
+
+            if ($isAuthError) {
+              Write-Host "::error::[CRITICAL AUTHENTICATION FAILURE] electron-builder encountered a GitHub authentication/token error during packaging!" -ForegroundColor Yellow
+              Write-Host "Diagnosis: The packaging step attempted an operation requiring GitHub authorization, but the token was rejected, missing, or lacked write permissions." -ForegroundColor Yellow
+              Write-Host ""
+              Write-Host "Troubleshooting Steps:" -ForegroundColor Cyan
+              Write-Host "  1. Check Repository Settings -> Actions -> General -> Workflow Permissions." -ForegroundColor Cyan
+              Write-Host "     Ensure 'Read and write permissions' is selected (default is often Read-only)." -ForegroundColor Cyan
+              Write-Host "  2. Ensure '--publish never' is present so electron-builder does not invoke the GitHub Releases API prematurely." -ForegroundColor Cyan
+              Write-Host "  3. Verify secrets.GITHUB_TOKEN is accessible in your repository workflow permissions." -ForegroundColor Cyan
+
+              @(
+                "### ❌ Windows Packaging Failed: GitHub Authentication Issue",
+                "- **Exit Code:** $exitCode",
+                "- **Failure Reason:** GitHub authentication/token verification failed during electron-builder packaging.",
+                "- **Required Fix:** In GitHub Repo **Settings** ➔ **Actions** ➔ **General** ➔ **Workflow permissions**, select **`"Read and write permissions`"** and check **`"Allow GitHub Actions to create and approve pull requests`"**."
+              ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            } else {
+              Write-Host "::error::[PACKAGING ERROR] electron-builder failed with exit code $exitCode." -ForegroundColor Yellow
+              Write-Host "Review the electron-builder compilation log above for missing files, native module rebuild errors, or asset path issues." -ForegroundColor Yellow
+
+              @(
+                "### ❌ Windows Packaging Failed",
+                "- **Exit Code:** $exitCode",
+                "- **Review:** Check the step log output above for specific compiler or module errors."
+              ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            }
+
+            Write-Host "========================================================================" -ForegroundColor Red
+            exit $exitCode
+          }
+
+          Write-Host "✓ Windows packaging completed successfully!"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Windows Executable Artifacts (release)
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-executables
+          path: dist-electron/*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      # Test builds keep only the installer, to stay well inside private-repo artifact storage
+      - name: Upload Windows Installer Artifact (test build)
+        if: ${{ !(startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-test-build
+          path: dist-electron/*Setup*.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Free Runner Disk Space
+        run: |
+          echo "Disk space before runner cleanup:"
+          df -h
+          sudo rm -rf /usr/share/dotnet || true
+          sudo rm -rf /usr/local/lib/android/sdk/ndk* || true
+          sudo rm -rf /opt/ghc || true
+          sudo rm -rf "/usr/local/share/boost" || true
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY" || true
+          echo "Disk space after runner cleanup:"
+          df -h
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+          build-root-directory: android
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Dependencies & Build Web App
+        run: |
+          npm install --legacy-peer-deps
+          npm run build:android
+
+      - name: Build Android APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace || gradle assembleRelease --no-daemon --stacktrace || ./gradlew assembleDebug --no-daemon --stacktrace
+          RELEASE_TAG="${{ inputs.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}"
+          if [ -z "$RELEASE_TAG" ]; then RELEASE_TAG="v$(node -p "require('../package.json').version")"; fi
+          mkdir -p ../dist-android
+          find app/build/outputs/apk/ -name "*.apk" -type f -exec cp {} "../dist-android/Paimons-Ledger-${RELEASE_TAG}-Android.apk" \;
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist-android/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish-release:
+    name: Publish GitHub Release (Windows & Android)
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Determine Release Tag
+        id: tag
+        run: |
+          TAG="${{ inputs.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}"
+          if [ -z "$TAG" ]; then TAG="v$(node -p "require('./package.json').version")"; fi
+          echo "Release tag: $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Download Windows Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-executables
+          path: release-assets/
+
+      - name: Download Android Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets/
+
+      - name: Verify Release Assets & Authentication
+        run: |
+          echo "=== GitHub Release Pre-Flight Check ==="
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::error::GITHUB_TOKEN is missing or empty! Release cannot be published."
+            exit 1
+          fi
+          echo "Verifying downloaded binaries in release-assets/:"
+          ls -la release-assets/ || true
+          COUNT=$(find release-assets/ -type f \( -name "*.exe" -o -name "*.apk" \) 2>/dev/null | wc -l)
+          echo "Found $COUNT binaries ready for upload."
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error::No release binaries (.exe or .apk) found in release-assets/! Cannot publish an empty release."
+            exit 1
+          fi
+          echo "✓ All release binaries verified and ready for distribution."
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Release to GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: "Paimon's Ledger ${{ steps.tag.outputs.tag }}"
+          make_latest: true
+          body_path: RELEASE_NOTES.md
+          files: |
+            release-assets/*.exe
+            release-assets/*.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Clean Up Transient Artifacts (Free Account Storage)
+        if: always()
+        run: |
+          echo "Purging temporary run artifacts to ensure 0 MB GitHub storage usage..."
+          gh api -X DELETE "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" || true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Report Release Publish Failure
+        if: failure()
+        run: |
+          echo "::error::[RELEASE PUBLISH FAILURE] The GitHub release could not be published or assets could not be uploaded!"
+          cat << 'EOF' >> $GITHUB_STEP_SUMMARY
+          ### ❌ GitHub Release Publishing Failed
+          The executable and APK builds succeeded, but creating or updating the GitHub Release failed.
+
+          **Common Causes & Fixes:**
+          1. **Workflow Permissions**: In your GitHub Repository, go to **Settings** ➔ **Actions** ➔ **General** ➔ scroll down to **Workflow permissions** ➔ select **"Read and write permissions"** and check **"Allow GitHub Actions to create and approve pull requests"** ➔ click **Save**.
+          2. **Token Permission Scope**: The automated `GITHUB_TOKEN` needs write access to repository releases.
+          EOF
+
