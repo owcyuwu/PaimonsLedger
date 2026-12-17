@@ -199,7 +199,8 @@ To add a phase, copy an existing entry and change it:
 
 - `startDate` / `endDate` in UTC ISO format, for example `2026-12-16T03:00:00Z`.
 - `element` is one of `pyro`, `hydro`, `anemo`, `electro`, `dendro`, `cryo`, `geo`. `weaponType` is one of `Sword`, `Claymore`, `Polearm`, `Bow`, `Catalyst`.
-- Character and weapon art is loaded from the Genshin Impact wiki by name, so spell names exactly as the wiki does.
+- Spell names exactly as the Genshin Impact wiki does. If no art is added, the app loads it from the wiki by name.
+- For the best look, add art to [`public/banners/`](public/banners) named after the character or weapon: `anastasya_splash.png` (a transparent full-body cutout, such as the wiki's `<Name>_Portrait.png`) and `anastasya_icon.png` / `silverdawn_icon.png` (256×256 icons). Installed apps load new art from the repo too, so this also doesn't need a release.
 
 Entries with missing or invalid fields are skipped rather than breaking the app, and an entry with the same `version` and `phase` as a bundled one replaces it.
 

@@ -12,16 +12,18 @@ export function bannerArtFileName(name: string, kind: BannerArtKind): string {
 
 /**
  * Picks the best available image for a banner character or weapon, trying in order:
- * 1. the URL given in banners.json, or art bundled with the app (public/banners)
- * 2. the same art file hosted in the GitHub repo (added after this build was released)
- * 3. a verified Genshin wiki URL
- * 4. a wiki lookup by name
+ * 1. the URL given in banners.json, or art bundled with the app under its usual name
+ * 2. public/banners/<name>_splash.png or <name>_icon.png bundled with the app
+ * 3. the same file in the GitHub repo (art added after this build was released)
+ * 4. a verified Genshin wiki URL
+ * 5. a wiki lookup by name
  * Returns null once every source has failed, so callers can show a placeholder.
  */
 export function useBannerArt(name: string, kind: BannerArtKind, given?: string) {
   const sources = useMemo(() => {
     const wikiKey = `${kind}:${name.toLowerCase()}`;
-    const list = [given, repoBannerArtUrl(bannerArtFileName(name, kind)), VERIFIED_WIKI_URLS[wikiKey]];
+    const file = bannerArtFileName(name, kind);
+    const list = [given, `banners/${file}`, repoBannerArtUrl(file), VERIFIED_WIKI_URLS[wikiKey]];
     return list.filter((s, i): s is string => !!s && list.indexOf(s) === i);
   }, [name, kind, given]);
 

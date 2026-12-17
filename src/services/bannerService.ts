@@ -125,9 +125,15 @@ export async function resolveWikiImageDynamic(
     const pages = data?.query?.pages;
     if (!pages) return null;
 
-    for (const pageId of Object.keys(pages)) {
-      const page = pages[pageId];
+    // Pick by our candidate order (cutout portrait first), not the order the wiki returns pages in
+    const norm = (t: string) => t.replace(/_/g, ' ').toLowerCase();
+    const found = new Map<string, string>();
+    for (const page of Object.values<any>(pages)) {
       const imgUrl = page?.imageinfo?.[0]?.url;
+      if (page?.title && imgUrl) found.set(norm(page.title), imgUrl);
+    }
+    for (const candidate of candidates) {
+      const imgUrl = found.get(norm(candidate));
       if (imgUrl) {
         wikiDynamicCache.set(key, imgUrl);
         return imgUrl;
