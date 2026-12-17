@@ -1,7 +1,7 @@
 {
   "name": "paimons-ledger",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Cross-Platform Genshin Impact Wish Tracker, Banner Pity Counter, and Primogem Calculator",
   "author": "Paimon's Ledger Team",
   "type": "module",
