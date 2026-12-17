@@ -163,24 +163,26 @@
       "characterBanners": [
         {
           "name": "Anastasya",
+          "splashUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/anastasya_splash.png",
           "title": "Darkest Night Turns to Dawn",
           "element": "cryo",
           "weaponType": "Bow",
           "featured4Stars": [
-            { "name": "Alyosha", "element": "electro" },
-            { "name": "Layla", "element": "cryo" },
-            { "name": "Sucrose", "element": "anemo" }
+            { "name": "Alyosha", "element": "electro", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/alyosha_icon.png" },
+            { "name": "Layla", "element": "cryo", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/layla_icon.png" },
+            { "name": "Sucrose", "element": "anemo", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/sucrose_icon.png" }
           ]
         },
         {
           "name": "Danica",
+          "splashUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/danica_splash.png",
           "title": "In the Pale Star's Service",
           "element": "electro",
           "weaponType": "Claymore",
           "featured4Stars": [
-            { "name": "Alyosha", "element": "electro" },
-            { "name": "Layla", "element": "cryo" },
-            { "name": "Sucrose", "element": "anemo" }
+            { "name": "Alyosha", "element": "electro", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/alyosha_icon.png" },
+            { "name": "Layla", "element": "cryo", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/layla_icon.png" },
+            { "name": "Sucrose", "element": "anemo", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/sucrose_icon.png" }
           ]
         }
       ],
@@ -188,14 +190,14 @@
         "name": "Epitome Invocation",
         "title": "Weapon Event Wish",
         "featured5Stars": [
-          { "name": "Silverdawn", "weaponType": "Bow", "signatureFor": "Anastasya" },
-          { "name": "Torrents of Spring", "weaponType": "Claymore", "signatureFor": "Danica" }
+          { "name": "Silverdawn", "weaponType": "Bow", "signatureFor": "Anastasya", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/silverdawn_icon.png" },
+          { "name": "Torrents of Spring", "weaponType": "Claymore", "signatureFor": "Danica", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/torrents_of_spring_icon.png" }
         ],
         "featured4Stars": [
-          { "name": "Breezeborne Refrain" },
-          { "name": "Sacrificial Fragments" },
-          { "name": "Favonius Lance" },
-          { "name": "Rainslasher" }
+          { "name": "Breezeborne Refrain", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/breezeborne_refrain_icon.png" },
+          { "name": "Sacrificial Fragments", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/sacrificial_fragments_icon.png" },
+          { "name": "Favonius Lance", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/favonius_lance_icon.png" },
+          { "name": "Rainslasher", "iconUrl": "https://raw.githubusercontent.com/owcyuwu/PaimonsLedger/main/public/banners/rainslasher_icon.png" }
         ]
       }
     }

@@ -125,9 +125,15 @@ export async function resolveWikiImageDynamic(
     const pages = data?.query?.pages;
     if (!pages) return null;
 
-    for (const pageId of Object.keys(pages)) {
-      const page = pages[pageId];
+    // Pick by our candidate order (cutout portrait first), not the order the wiki returns pages in
+    const norm = (t: string) => t.replace(/_/g, ' ').toLowerCase();
+    const found = new Map<string, string>();
+    for (const page of Object.values<any>(pages)) {
       const imgUrl = page?.imageinfo?.[0]?.url;
+      if (page?.title && imgUrl) found.set(norm(page.title), imgUrl);
+    }
+    for (const candidate of candidates) {
+      const imgUrl = found.get(norm(candidate));
       if (imgUrl) {
         wikiDynamicCache.set(key, imgUrl);
         return imgUrl;
@@ -148,6 +154,14 @@ export const REMOTE_BANNERS_URL: string | null = UPDATE_REPO
   : null;
 
 const REMOTE_FETCH_TIMEOUT_MS = 10_000;
+
+/**
+ * URL of a banner art file in the repo's public/banners folder, for art added after this build
+ * was released. Null when the build has no repo configured.
+ */
+export function repoBannerArtUrl(fileName: string): string | null {
+  return UPDATE_REPO ? `https://raw.githubusercontent.com/${UPDATE_REPO}/main/public/banners/${fileName}` : null;
+}
 
 interface CachedRemoteTimeline {
   fetchedAt: number;
