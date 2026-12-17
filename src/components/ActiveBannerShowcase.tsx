@@ -15,12 +15,11 @@ import { BannerType, ELEMENT_COLORS } from '../data/genshinData.ts';
 import {
   FeaturedCharacter,
   FeaturedWeaponBanner,
-  VERIFIED_WIKI_URLS,
 } from '../data/bannerData.ts';
+import { BannerArtImg, useBannerArt } from './BannerArt.tsx';
 import {
   getActiveBannerSchedule,
   getBannerTimeRemaining,
-  resolveWikiImageDynamic,
   BannerSyncState,
 } from '../services/bannerService.ts';
 
@@ -272,42 +271,11 @@ const CharacterBannerCard: React.FC<CharacterCardProps> = ({
 }) => {
   const elementStyle = ELEMENT_COLORS[character.element] || ELEMENT_COLORS.none;
   const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageError, setImageError] = useState(false);
-
-  const wikiFallback =
-    VERIFIED_WIKI_URLS[`splash:${character.name.toLowerCase()}`] ||
-    character.splashUrl ||
-    character.cardUrl ||
-    '';
-
-  const [currentSplash, setCurrentSplash] = useState<string>(
-    character.splashUrl || wikiFallback
-  );
+  const { src: currentSplash, onError: handleImageError } = useBannerArt(character.name, 'splash', character.splashUrl);
 
   useEffect(() => {
-    const primary = character.splashUrl || wikiFallback;
-    setCurrentSplash(primary);
-    setImageError(false);
     setImageLoaded(false);
-    if (!primary) {
-      resolveWikiImageDynamic(character.name, 'splash').then((resolved) => {
-        if (resolved) setCurrentSplash(resolved);
-      });
-    }
-  }, [character.name, character.splashUrl, wikiFallback]);
-
-  const handleImageError = async () => {
-    if (wikiFallback && currentSplash !== wikiFallback) {
-      setCurrentSplash(wikiFallback);
-      return;
-    }
-    const dynamicUrl = await resolveWikiImageDynamic(character.name, 'splash');
-    if (dynamicUrl && currentSplash !== dynamicUrl) {
-      setCurrentSplash(dynamicUrl);
-      return;
-    }
-    setImageError(true);
-  };
+  }, [currentSplash]);
 
   return (
     <div
@@ -318,7 +286,7 @@ const CharacterBannerCard: React.FC<CharacterCardProps> = ({
       }`}
     >
       {/* Character Cutout Graphic on Right with Seamless Fade */}
-      {!imageError && currentSplash && (
+      {currentSplash && (
         <div className="absolute top-0 right-0 bottom-0 w-[54%] sm:w-[58%] pointer-events-none select-none overflow-hidden">
           {/* Ambient Elemental Aura Glow */}
           <div
@@ -343,6 +311,7 @@ const CharacterBannerCard: React.FC<CharacterCardProps> = ({
           />
 
           <img
+            key={currentSplash}
             src={currentSplash}
             alt={character.name}
             referrerPolicy="no-referrer"
@@ -401,35 +370,18 @@ const CharacterBannerCard: React.FC<CharacterCardProps> = ({
             </div>
             <div className="flex flex-wrap gap-1.5">
               {character.featured4Stars.map((fourStar) => {
-                const verifiedIcon = VERIFIED_WIKI_URLS[`icon:${fourStar.name.toLowerCase()}`];
                 return (
                   <span
                     key={fourStar.name}
                     className="px-2 py-0.5 rounded-lg text-xs font-medium bg-black/50 text-slate-200 border border-white/10 flex items-center gap-1.5 shadow-xs"
                   >
-                    {fourStar.iconUrl || verifiedIcon ? (
-                      <img
-                        src={fourStar.iconUrl || verifiedIcon}
-                        alt={fourStar.name}
-                        referrerPolicy="no-referrer"
-                        onError={async (e) => {
-                          const imgEl = e.currentTarget;
-                          if (verifiedIcon && imgEl.src !== verifiedIcon) {
-                            imgEl.src = verifiedIcon;
-                            return;
-                          }
-                          const resolved = await resolveWikiImageDynamic(fourStar.name, 'icon');
-                          if (resolved && imgEl.src !== resolved) {
-                            imgEl.src = resolved;
-                          } else {
-                            imgEl.style.display = 'none';
-                          }
-                        }}
-                        className="w-4 h-4 rounded-full object-cover border border-slate-600 shrink-0"
-                      />
-                    ) : (
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />
-                    )}
+                    <BannerArtImg
+                      name={fourStar.name}
+                      kind="icon"
+                      given={fourStar.iconUrl}
+                      className="w-4 h-4 rounded-full object-cover border border-slate-600 shrink-0"
+                      placeholder={<span className="w-1.5 h-1.5 rounded-full bg-purple-400 shrink-0" />}
+                    />
                     <span>{fourStar.name}</span>
                   </span>
                 );
@@ -502,8 +454,6 @@ const WeaponBannerCard: React.FC<WeaponCardProps> = ({
         <div className="grid grid-cols-2 gap-2.5 mt-3">
           {weaponBanner.featured5Stars.map((w, idx) => {
             const isFirst = idx === 0;
-            const wikiUrl = VERIFIED_WIKI_URLS[`weapon:${w.name.toLowerCase()}`] || '';
-            const weaponSrc = w.iconUrl || wikiUrl;
 
             return (
               <div
@@ -523,27 +473,13 @@ const WeaponBannerCard: React.FC<WeaponCardProps> = ({
 
                 {/* Centered Weapon Art */}
                 <div className="w-20 h-20 sm:w-22 sm:h-22 flex items-center justify-center my-1 relative z-10">
-                  {weaponSrc ? (
-                    <img
-                      src={weaponSrc}
-                      alt={w.name}
-                      referrerPolicy="no-referrer"
-                      onError={async (e) => {
-                        const imgEl = e.currentTarget;
-                        if (wikiUrl && imgEl.src !== wikiUrl) {
-                          imgEl.src = wikiUrl;
-                          return;
-                        }
-                        const resolved = await resolveWikiImageDynamic(w.name, 'weapon');
-                        if (resolved && imgEl.src !== resolved) {
-                          imgEl.src = resolved;
-                        }
-                      }}
-                      className="w-full h-full object-contain filter transition-transform duration-300 group-hover/card:scale-110 drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
-                    />
-                  ) : (
-                    <Sword className="w-8 h-8 text-amber-400/50" />
-                  )}
+                  <BannerArtImg
+                    name={w.name}
+                    kind="weapon"
+                    given={w.iconUrl}
+                    className="w-full h-full object-contain filter transition-transform duration-300 group-hover/card:scale-110 drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
+                    placeholder={<Sword className="w-8 h-8 text-amber-400/50" />}
+                  />
                 </div>
 
                 {/* Weapon Title & Signature Tag */}
@@ -584,17 +520,12 @@ const WeaponBannerCard: React.FC<WeaponCardProps> = ({
                 key={wItem.name}
                 className="px-1.5 py-0.5 rounded-lg text-[10px] font-medium bg-black/40 text-slate-300 border border-white/5 flex items-center gap-1 hover:border-white/15 transition-colors"
               >
-                {wItem.iconUrl && (
-                  <img
-                    src={wItem.iconUrl}
-                    alt={wItem.name}
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      (e.currentTarget as HTMLElement).style.display = 'none';
-                    }}
-                    className="w-3.5 h-3.5 rounded object-cover"
-                  />
-                )}
+                <BannerArtImg
+                  name={wItem.name}
+                  kind="weapon"
+                  given={wItem.iconUrl}
+                  className="w-3.5 h-3.5 rounded object-cover"
+                />
                 <span>{wItem.name}</span>
               </span>
             ))}

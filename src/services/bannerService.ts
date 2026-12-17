@@ -149,6 +149,14 @@ export const REMOTE_BANNERS_URL: string | null = UPDATE_REPO
 
 const REMOTE_FETCH_TIMEOUT_MS = 10_000;
 
+/**
+ * URL of a banner art file in the repo's public/banners folder, for art added after this build
+ * was released. Null when the build has no repo configured.
+ */
+export function repoBannerArtUrl(fileName: string): string | null {
+  return UPDATE_REPO ? `https://raw.githubusercontent.com/${UPDATE_REPO}/main/public/banners/${fileName}` : null;
+}
+
 interface CachedRemoteTimeline {
   fetchedAt: number;
   banners: unknown;
