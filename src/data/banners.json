@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "banners": [
+    {
+      "version": "7.1",
+      "phase": "Phase 2",
+      "title": "Version 7.1 Phase 2 Event Wishes",
+      "startDate": "2026-10-13T18:00:00Z",
+      "endDate": "2026-11-03T14:59:59Z",
+      "characterBanners": [
+        {
+          "name": "Skirk",
+          "title": "Void Star's Advent",
+          "element": "cryo",
+          "weaponType": "Sword",
+          "featured4Stars": [
+            { "name": "Mika", "element": "cryo" },
+            { "name": "Candace", "element": "hydro" },
+            { "name": "Dahlia", "element": "hydro" }
+          ]
+        },
+        {
+          "name": "Escoffier",
+          "title": "La Chanson Cerise",
+          "element": "cryo",
+          "weaponType": "Polearm",
+          "featured4Stars": [
+            { "name": "Mika", "element": "cryo" },
+            { "name": "Candace", "element": "hydro" },
+            { "name": "Dahlia", "element": "hydro" }
+          ]
+        }
+      ],
+      "weaponBanner": {
+        "name": "Epitome Invocation",
+        "title": "Weapon Event Wish",
+        "featured5Stars": [
+          { "name": "Azurelight", "weaponType": "Sword", "signatureFor": "Skirk" },
+          { "name": "Symphonist of Scents", "weaponType": "Polearm", "signatureFor": "Escoffier" }
+        ],
+        "featured4Stars": [
+          { "name": "Favonius Sword" },
+          { "name": "Dragon's Bane" },
+          { "name": "Eye of Perception" },
+          { "name": "Rust" },
+          { "name": "The Bell" }
+        ]
+      },
+      "chronicledBanner": {
+        "title": "Chronicled Wish: Ballad in Goblets",
+        "region": "Mondstadt & Liyue Special",
+        "featuredPool": ["Albedo", "Klee", "Eula", "Venti", "Jean", "Diluc", "Mona", "Keqing"]
+      }
+    },
+    {
+      "version": "7.2",
+      "phase": "Phase 1",
+      "title": "Version 7.2 Phase 1: Hour of Ruin",
+      "startDate": "2026-11-04T00:00:00Z",
+      "endDate": "2026-11-24T17:59:59Z",
+      "characterBanners": [
+        {
+          "name": "Mitya",
+          "title": "Embers of the Lost Abyss",
+          "element": "electro",
+          "weaponType": "Catalyst",
+          "featured4Stars": [
+            { "name": "Valeriy", "element": "electro" },
+            { "name": "Charlotte", "element": "cryo" },
+            { "name": "Rosaria", "element": "cryo" }
+          ]
+        },
+        {
+          "name": "Furina",
+          "title": "Chanson of Many Waters",
+          "element": "hydro",
+          "weaponType": "Sword",
+          "featured4Stars": [
+            { "name": "Valeriy", "element": "electro" },
+            { "name": "Charlotte", "element": "cryo" },
+            { "name": "Rosaria", "element": "cryo" }
+          ]
+        }
+      ],
+      "weaponBanner": {
+        "name": "Epitome Invocation",
+        "title": "Weapon Event Wish",
+        "featured5Stars": [
+          { "name": "Starsealed Edict", "weaponType": "Catalyst", "signatureFor": "Mitya" },
+          { "name": "Splendor of Tranquil Waters", "weaponType": "Sword", "signatureFor": "Furina" }
+        ],
+        "featured4Stars": [
+          { "name": "Favonius Sword" },
+          { "name": "Dragon's Bane" },
+          { "name": "Eye of Perception" },
+          { "name": "Rust" },
+          { "name": "The Bell" }
+        ]
+      },
+      "chronicledBanner": {
+        "title": "Chronicled Wish: Natlan Ode of Flame",
+        "region": "Natlan Special Roster",
+        "featuredPool": ["Mavuika", "Xilonen", "Chasca", "Kinich", "Citlali", "Dehya", "Mona", "Jean"]
+      }
+    },
+    {
+      "version": "7.2",
+      "phase": "Phase 2",
+      "title": "Version 7.2 Phase 2 Event Wishes",
+      "startDate": "2026-11-24T18:00:00Z",
+      "endDate": "2026-12-15T14:59:59Z",
+      "characterBanners": [
+        {
+          "name": "Zibai",
+          "title": "White Horse's Fleeting Spring",
+          "element": "geo",
+          "weaponType": "Sword",
+          "featured4Stars": [
+            { "name": "Fischl", "element": "electro" },
+            { "name": "Kuki", "element": "electro" },
+            { "name": "Sucrose", "element": "anemo" }
+          ]
+        },
+        {
+          "name": "Linnea",
+          "title": "Augur of Wonders",
+          "element": "geo",
+          "weaponType": "Bow",
+          "featured4Stars": [
+            { "name": "Fischl", "element": "electro" },
+            { "name": "Kuki", "element": "electro" },
+            { "name": "Sucrose", "element": "anemo" }
+          ]
+        }
+      ],
+      "weaponBanner": {
+        "name": "Epitome Invocation",
+        "title": "Weapon Event Wish",
+        "featured5Stars": [
+          { "name": "Lightbearing Moonshard", "weaponType": "Sword", "signatureFor": "Zibai" },
+          { "name": "Golden Frostbound Oath", "weaponType": "Bow", "signatureFor": "Linnea" }
+        ],
+        "featured4Stars": [
+          { "name": "Favonius Sword" },
+          { "name": "Dragon's Bane" },
+          { "name": "Eye of Perception" },
+          { "name": "Rust" },
+          { "name": "The Bell" }
+        ]
+      },
+      "chronicledBanner": {
+        "title": "Chronicled Wish: Natlan Ode of Flame",
+        "region": "Natlan Special Roster",
+        "featuredPool": ["Mavuika", "Xilonen", "Chasca", "Kinich", "Citlali", "Dehya", "Mona", "Jean"]
+      }
+    }
+  ]
+}
