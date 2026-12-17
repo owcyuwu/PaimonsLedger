@@ -153,6 +153,51 @@
         "region": "Natlan Special Roster",
         "featuredPool": ["Mavuika", "Xilonen", "Chasca", "Kinich", "Citlali", "Dehya", "Mona", "Jean"]
       }
+    },
+    {
+      "version": "7.3",
+      "phase": "Phase 1",
+      "title": "Version 7.3 Phase 1: The World She Loves",
+      "startDate": "2026-12-16T00:00:00Z",
+      "endDate": "2027-01-05T17:59:59Z",
+      "characterBanners": [
+        {
+          "name": "Anastasya",
+          "title": "Darkest Night Turns to Dawn",
+          "element": "cryo",
+          "weaponType": "Bow",
+          "featured4Stars": [
+            { "name": "Alyosha", "element": "electro" },
+            { "name": "Layla", "element": "cryo" },
+            { "name": "Sucrose", "element": "anemo" }
+          ]
+        },
+        {
+          "name": "Danica",
+          "title": "In the Pale Star's Service",
+          "element": "electro",
+          "weaponType": "Claymore",
+          "featured4Stars": [
+            { "name": "Alyosha", "element": "electro" },
+            { "name": "Layla", "element": "cryo" },
+            { "name": "Sucrose", "element": "anemo" }
+          ]
+        }
+      ],
+      "weaponBanner": {
+        "name": "Epitome Invocation",
+        "title": "Weapon Event Wish",
+        "featured5Stars": [
+          { "name": "Silverdawn", "weaponType": "Bow", "signatureFor": "Anastasya" },
+          { "name": "Torrents of Spring", "weaponType": "Claymore", "signatureFor": "Danica" }
+        ],
+        "featured4Stars": [
+          { "name": "Breezeborne Refrain" },
+          { "name": "Sacrificial Fragments" },
+          { "name": "Favonius Lance" },
+          { "name": "Rainslasher" }
+        ]
+      }
     }
   ]
 }
