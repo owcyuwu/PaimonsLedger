@@ -146,6 +146,7 @@ The app goes online only for these things:
 | :--- | :--- |
 | HoYoverse's wish history API | Downloading your wishes when you import with a Wish History link (Windows app). |
 | GitHub Releases API | Checking for app updates. |
+| GitHub (`raw.githubusercontent.com`) | Downloading the latest banner schedule, at most every 30 minutes. |
 | Genshin Impact Fandom wiki | Loading character and weapon artwork for banners. |
 | Google Fonts | Loading the app's fonts. |
 | Firebase (Google) | Sign-in and cloud sync, only if you use them. |
@@ -189,6 +190,18 @@ npm run dev
 | `npm run lint` | Type-checks the project |
 
 The app icon is drawn in code in [`scripts/generate-icon.js`](scripts/generate-icon.js), which writes every Windows, web and Android icon size. Edit it there rather than replacing the PNGs.
+
+### Updating banners
+
+The banner schedule lives in [`src/data/banners.json`](src/data/banners.json). Installed apps download the latest copy of that file from the `main` branch, so **adding a new phase only needs an edit to that file, not a new release**. Apps pick it up within 30 minutes, or straight away with **Sync Banners**. The copy bundled with each release is used when the device is offline.
+
+To add a phase, copy an existing entry and change it:
+
+- `startDate` / `endDate` in UTC ISO format, for example `2026-12-16T03:00:00Z`.
+- `element` is one of `pyro`, `hydro`, `anemo`, `electro`, `dendro`, `cryo`, `geo`. `weaponType` is one of `Sword`, `Claymore`, `Polearm`, `Bow`, `Catalyst`.
+- Character and weapon art is loaded from the Genshin Impact wiki by name, so spell names exactly as the wiki does.
+
+Entries with missing or invalid fields are skipped rather than breaking the app, and an entry with the same `version` and `phase` as a bundled one replaces it.
 
 ### Releases
 

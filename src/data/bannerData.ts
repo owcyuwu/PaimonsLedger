@@ -1,4 +1,5 @@
 import { ElementType } from './genshinData.ts';
+import bundledBannerFile from './banners.json';
 
 export interface FeaturedCharacter {
   name: string;
@@ -113,265 +114,171 @@ export function getCharacterIconUrl(name: string): string {
 
 export function getWeaponIconUrl(name: string): string {
   const lower = name.toLowerCase();
-  if (lower.includes('starsealed')) return 'banners/starsealed_edict_icon.png';
-  if (lower.includes('splendor')) return 'banners/splendor_icon.png';
+  if (lower === 'starsealed edict') return 'banners/starsealed_edict_icon.png';
+  if (lower === 'splendor of tranquil waters') return 'banners/splendor_icon.png';
   if (lower === 'azurelight') return 'banners/azurelight_icon.png';
-  if (lower.includes('symphonist')) return 'banners/symphonist_of_scents_icon.png';
-  if (lower.includes('lightbearing')) return 'banners/lightbearing_moonshard_icon.png';
-  if (lower.includes('golden frostbound')) return 'banners/golden_frostbound_oath_icon.png';
-  if (lower.includes('favonius')) return 'banners/favonius_sword.png';
-  if (lower.includes('dragon')) return 'banners/dragons_bane.png';
-  if (lower.includes('perception')) return 'banners/eye_of_perception.png';
-  if (lower.includes('rust')) return 'banners/rust.png';
-  if (lower.includes('bell')) return 'banners/the_bell.png';
+  if (lower === 'symphonist of scents') return 'banners/symphonist_of_scents_icon.png';
+  if (lower === 'lightbearing moonshard') return 'banners/lightbearing_moonshard_icon.png';
+  if (lower === 'golden frostbound oath') return 'banners/golden_frostbound_oath_icon.png';
+  if (lower === 'favonius sword') return 'banners/favonius_sword.png';
+  if (lower === "dragon's bane" || lower === 'dragons bane') return 'banners/dragons_bane.png';
+  if (lower === 'eye of perception') return 'banners/eye_of_perception.png';
+  if (lower === 'rust') return 'banners/rust.png';
+  if (lower === 'the bell') return 'banners/the_bell.png';
   return VERIFIED_WIKI_URLS[`weapon:${lower}`] || '';
 }
 
 /**
- * Historical, current, and upcoming official banner calendar.
- * Automatically resolves active banners dynamically based on real-world date.
+ * Banner calendar.
+ *
+ * The schedule lives in src/data/banners.json. A copy is bundled into the app as the offline
+ * fallback, and bannerService downloads the latest copy of that same file from the GitHub repo,
+ * so new phases can be published by editing banners.json without releasing a new app version.
  */
-export const BANNER_SCHEDULE_TIMELINE: ActiveBannerSchedule[] = [
-  // Version 7.1 Phase 2 (Oct 13, 2026 - Nov 03, 2026)
-  {
-    version: '7.1',
-    phase: 'Phase 2',
-    title: 'Version 7.1 Phase 2 Event Wishes',
-    startDate: '2026-10-13T18:00:00Z',
-    endDate: '2026-11-03T14:59:59Z',
-    characterBanners: [
-      {
-        name: 'Skirk',
-        title: "Void Star's Advent",
-        element: 'cryo',
-        weaponType: 'Sword',
-        rarity: 5,
-        splashUrl: 'banners/skirk_splash.png',
-        cardUrl: 'banners/skirk_splash.png',
-        iconUrl: 'banners/skirk_icon.png',
-        featured4Stars: [
-          { name: 'Mika', element: 'cryo', iconUrl: 'banners/mika_icon.png' },
-          { name: 'Candace', element: 'hydro', iconUrl: 'banners/candace_icon.png' },
-          { name: 'Dahlia', element: 'hydro', iconUrl: 'banners/dahlia_icon.png' },
-        ],
-      },
-      {
-        name: 'Escoffier',
-        title: 'La Chanson Cerise',
-        element: 'cryo',
-        weaponType: 'Polearm',
-        rarity: 5,
-        splashUrl: 'banners/escoffier_splash.png',
-        cardUrl: 'banners/escoffier_splash.png',
-        iconUrl: 'banners/escoffier_icon.png',
-        featured4Stars: [
-          { name: 'Mika', element: 'cryo', iconUrl: 'banners/mika_icon.png' },
-          { name: 'Candace', element: 'hydro', iconUrl: 'banners/candace_icon.png' },
-          { name: 'Dahlia', element: 'hydro', iconUrl: 'banners/dahlia_icon.png' },
-        ],
-      },
-    ],
-    weaponBanner: {
-      name: 'Epitome Invocation',
-      title: 'Weapon Event Wish',
-      featured5Stars: [
-        {
-          name: 'Azurelight',
-          weaponType: 'Sword',
-          signatureFor: 'Skirk',
-          iconUrl: 'banners/azurelight_icon.png',
-        },
-        {
-          name: 'Symphonist of Scents',
-          weaponType: 'Polearm',
-          signatureFor: 'Escoffier',
-          iconUrl: 'banners/symphonist_of_scents_icon.png',
-        },
-      ],
-      featured4Stars: [
-        { name: 'Favonius Sword', iconUrl: 'banners/favonius_sword.png' },
-        { name: "Dragon's Bane", iconUrl: 'banners/dragons_bane.png' },
-        { name: 'Eye of Perception', iconUrl: 'banners/eye_of_perception.png' },
-        { name: 'Rust', iconUrl: 'banners/rust.png' },
-        { name: 'The Bell', iconUrl: 'banners/the_bell.png' },
-      ],
-    },
-    chronicledBanner: {
-      title: 'Chronicled Wish: Ballad in Goblets',
-      region: 'Mondstadt & Liyue Special',
-      featuredPool: ['Albedo', 'Klee', 'Eula', 'Venti', 'Jean', 'Diluc', 'Mona', 'Keqing'],
-    },
-  },
+const ELEMENTS: ElementType[] = ['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo', 'none'];
+const WEAPON_TYPES = ['Sword', 'Claymore', 'Polearm', 'Bow', 'Catalyst'] as const;
+type WeaponType = (typeof WEAPON_TYPES)[number];
 
-  // Version 7.2 Phase 1 (Nov 04, 2026 - Nov 24, 2026) - CURRENT ACTIVE BANNERS
-  {
-    version: '7.2',
-    phase: 'Phase 1',
-    title: 'Version 7.2 Phase 1: Hour of Ruin',
-    startDate: '2026-11-04T00:00:00Z',
-    endDate: '2026-11-24T17:59:59Z',
-    characterBanners: [
-      {
-        name: 'Mitya',
-        title: 'Embers of the Lost Abyss',
-        element: 'electro',
-        weaponType: 'Catalyst',
-        rarity: 5,
-        splashUrl: 'banners/mitya_splash.png',
-        cardUrl: 'banners/mitya_splash.png',
-        iconUrl: 'banners/mitya_icon.png',
-        featured4Stars: [
-          { name: 'Valeriy', element: 'electro', iconUrl: 'banners/valeriy_icon.png' },
-          { name: 'Charlotte', element: 'cryo', iconUrl: 'banners/charlotte_icon.png' },
-          { name: 'Rosaria', element: 'cryo', iconUrl: 'banners/rosaria_icon.png' },
-        ],
-      },
-      {
-        name: 'Furina',
-        title: 'Chanson of Many Waters',
-        element: 'hydro',
-        weaponType: 'Sword',
-        rarity: 5,
-        splashUrl: 'banners/furina_splash.png',
-        cardUrl: 'banners/furina_splash.png',
-        iconUrl: 'banners/furina_icon.png',
-        featured4Stars: [
-          { name: 'Valeriy', element: 'electro', iconUrl: 'banners/valeriy_icon.png' },
-          { name: 'Charlotte', element: 'cryo', iconUrl: 'banners/charlotte_icon.png' },
-          { name: 'Rosaria', element: 'cryo', iconUrl: 'banners/rosaria_icon.png' },
-        ],
-      },
-    ],
-    weaponBanner: {
-      name: 'Epitome Invocation',
-      title: 'Weapon Event Wish',
-      featured5Stars: [
-        {
-          name: 'Starsealed Edict',
-          weaponType: 'Catalyst',
-          signatureFor: 'Mitya',
-          iconUrl: 'banners/starsealed_edict_icon.png',
-        },
-        {
-          name: 'Splendor of Tranquil Waters',
-          weaponType: 'Sword',
-          signatureFor: 'Furina',
-          iconUrl: 'banners/splendor_icon.png',
-        },
-      ],
-      featured4Stars: [
-        { name: 'Favonius Sword', iconUrl: 'banners/favonius_sword.png' },
-        { name: "Dragon's Bane", iconUrl: 'banners/dragons_bane.png' },
-        { name: 'Eye of Perception', iconUrl: 'banners/eye_of_perception.png' },
-        { name: 'Rust', iconUrl: 'banners/rust.png' },
-        { name: 'The Bell', iconUrl: 'banners/the_bell.png' },
-      ],
-    },
-    chronicledBanner: {
-      title: 'Chronicled Wish: Natlan Ode of Flame',
-      region: 'Natlan Special Roster',
-      featuredPool: ['Mavuika', 'Xilonen', 'Chasca', 'Kinich', 'Citlali', 'Dehya', 'Mona', 'Jean'],
-    },
-  },
+const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+const isDate = (v: unknown): v is string => typeof v === 'string' && !isNaN(new Date(v).getTime());
+const element = (v: unknown): ElementType => {
+  const e = typeof v === 'string' ? (v.toLowerCase() as ElementType) : 'none';
+  return ELEMENTS.includes(e) ? e : 'none';
+};
+const weaponType = (v: unknown): WeaponType | undefined =>
+  WEAPON_TYPES.find((w) => typeof v === 'string' && w.toLowerCase() === v.toLowerCase());
+const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
 
-  // Version 7.2 Phase 2 (Nov 24, 2026 - Dec 15, 2026)
-  {
-    version: '7.2',
-    phase: 'Phase 2',
-    title: 'Version 7.2 Phase 2 Event Wishes',
-    startDate: '2026-11-24T18:00:00Z',
-    endDate: '2026-12-15T14:59:59Z',
-    characterBanners: [
-      {
-        name: 'Zibai',
-        title: "White Horse's Fleeting Spring",
-        element: 'geo',
-        weaponType: 'Sword',
+/** Validates one banner phase from banners.json; returns null if it is unusable. */
+function parseBannerEntry(raw: any): ActiveBannerSchedule | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const version = str(raw.version);
+  const phase = str(raw.phase);
+  if (!version || !phase || !isDate(raw.startDate) || !isDate(raw.endDate)) return null;
+  if (new Date(raw.endDate).getTime() <= new Date(raw.startDate).getTime()) return null;
+
+  const characterBanners: FeaturedCharacter[] = list(raw.characterBanners)
+    .map((c: any): FeaturedCharacter | null => {
+      const name = str(c?.name);
+      const wt = weaponType(c?.weaponType);
+      if (!name || !wt) return null;
+      return {
+        name,
+        title: str(c.title) || 'Character Event Wish',
+        element: element(c.element),
+        weaponType: wt,
         rarity: 5,
-        splashUrl: 'banners/zibai_splash.png',
-        cardUrl: 'banners/zibai_splash.png',
-        iconUrl: 'banners/zibai_icon.png',
-        featured4Stars: [
-          { name: 'Fischl', element: 'electro', iconUrl: 'banners/fischl_icon.png' },
-          { name: 'Kuki', element: 'electro', iconUrl: 'banners/kuki_icon.png' },
-          { name: 'Sucrose', element: 'anemo', iconUrl: 'banners/sucrose_icon.png' },
-        ],
-      },
-      {
-        name: 'Linnea',
-        title: 'Augur of Wonders',
-        element: 'geo',
-        weaponType: 'Bow',
-        rarity: 5,
-        splashUrl: 'banners/linnea_splash.png',
-        cardUrl: 'banners/linnea_splash.png',
-        iconUrl: 'banners/linnea_icon.png',
-        featured4Stars: [
-          { name: 'Fischl', element: 'electro', iconUrl: 'banners/fischl_icon.png' },
-          { name: 'Kuki', element: 'electro', iconUrl: 'banners/kuki_icon.png' },
-          { name: 'Sucrose', element: 'anemo', iconUrl: 'banners/sucrose_icon.png' },
-        ],
-      },
-    ],
-    weaponBanner: {
-      name: 'Epitome Invocation',
-      title: 'Weapon Event Wish',
-      featured5Stars: [
-        {
-          name: 'Lightbearing Moonshard',
-          weaponType: 'Sword',
-          signatureFor: 'Zibai',
-          iconUrl: 'banners/lightbearing_moonshard_icon.png',
-        },
-        {
-          name: 'Golden Frostbound Oath',
-          weaponType: 'Bow',
-          signatureFor: 'Linnea',
-          iconUrl: 'banners/golden_frostbound_oath_icon.png',
-        },
-      ],
-      featured4Stars: [
-        { name: 'Favonius Sword', iconUrl: 'banners/favonius_sword.png' },
-        { name: "Dragon's Bane", iconUrl: 'banners/dragons_bane.png' },
-        { name: 'Eye of Perception', iconUrl: 'banners/eye_of_perception.png' },
-        { name: 'Rust', iconUrl: 'banners/rust.png' },
-        { name: 'The Bell', iconUrl: 'banners/the_bell.png' },
-      ],
-    },
-    chronicledBanner: {
-      title: 'Chronicled Wish: Natlan Ode of Flame',
-      region: 'Natlan Special Roster',
-      featuredPool: ['Mavuika', 'Xilonen', 'Chasca', 'Kinich', 'Citlali', 'Dehya', 'Mona', 'Jean'],
-    },
-  },
-];
+        splashUrl: str(c.splashUrl),
+        cardUrl: str(c.cardUrl),
+        iconUrl: str(c.iconUrl),
+        featured4Stars: list(c.featured4Stars)
+          .filter((f: any) => str(f?.name))
+          .map((f: any) => ({ name: str(f.name)!, element: element(f.element), iconUrl: str(f.iconUrl) })),
+      };
+    })
+    .filter((c): c is FeaturedCharacter => c !== null);
+  if (characterBanners.length === 0) return null;
+
+  const wb = raw.weaponBanner || {};
+  const weaponBanner: FeaturedWeaponBanner = {
+    name: str(wb.name) || 'Epitome Invocation',
+    title: str(wb.title) || 'Weapon Event Wish',
+    featured5Stars: list(wb.featured5Stars)
+      .map((w: any) => {
+        const name = str(w?.name);
+        const wt = weaponType(w?.weaponType);
+        if (!name || !wt) return null;
+        return { name, weaponType: wt, signatureFor: str(w.signatureFor) || '', iconUrl: str(w.iconUrl) };
+      })
+      .filter((w): w is NonNullable<typeof w> => w !== null),
+    featured4Stars: list(wb.featured4Stars)
+      .filter((w: any) => str(w?.name))
+      .map((w: any) => ({ name: str(w.name)!, iconUrl: str(w.iconUrl) })),
+  };
+
+  const cb = raw.chronicledBanner;
+  const chronicledBanner =
+    cb && str(cb.title)
+      ? {
+          title: str(cb.title)!,
+          region: str(cb.region) || '',
+          featuredPool: list(cb.featuredPool).filter((n) => str(n)).map((n) => String(n).trim()),
+        }
+      : undefined;
+
+  return {
+    version,
+    phase,
+    title: str(raw.title) || `Version ${version} ${phase} Event Wishes`,
+    startDate: raw.startDate,
+    endDate: raw.endDate,
+    characterBanners,
+    weaponBanner,
+    ...(chronicledBanner ? { chronicledBanner } : {}),
+  };
+}
+
+/** Parses a banners.json document. Invalid entries are skipped; returns [] if nothing is usable. */
+export function parseBannerFile(data: unknown): ActiveBannerSchedule[] {
+  const entries = Array.isArray(data) ? data : list((data as any)?.banners);
+  return entries.map(parseBannerEntry).filter((b): b is ActiveBannerSchedule => b !== null);
+}
+
+const phaseKey = (b: ActiveBannerSchedule) => `${b.version}|${b.phase}`.toLowerCase();
+const byStart = (a: ActiveBannerSchedule, b: ActiveBannerSchedule) =>
+  new Date(a.startDate).getTime() - new Date(b.startDate).getTime();
+
+/** Combines timelines; later lists win when the same version + phase appears in both. */
+function mergeTimelines(...lists: ActiveBannerSchedule[][]): ActiveBannerSchedule[] {
+  const map = new Map<string, ActiveBannerSchedule>();
+  for (const l of lists) for (const b of l) map.set(phaseKey(b), b);
+  return [...map.values()].sort(byStart);
+}
+
+/** Banners bundled with this build of the app */
+export const BUNDLED_BANNER_TIMELINE: ActiveBannerSchedule[] = parseBannerFile(bundledBannerFile);
+
+/** localStorage key for the last banners.json downloaded from GitHub */
+export const REMOTE_BANNERS_CACHE_KEY = 'paimon_remote_banner_timeline_v1';
+
+function readCachedRemoteTimeline(): ActiveBannerSchedule[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(REMOTE_BANNERS_CACHE_KEY);
+    return raw ? parseBannerFile(JSON.parse(raw)?.banners) : [];
+  } catch {
+    return [];
+  }
+}
+
+let bannerTimeline: ActiveBannerSchedule[] = mergeTimelines(BUNDLED_BANNER_TIMELINE, readCachedRemoteTimeline());
+
+/** The banner calendar currently in use (bundled banners plus any downloaded updates) */
+export function getBannerTimeline(): ActiveBannerSchedule[] {
+  return bannerTimeline;
+}
+
+/** Applies a freshly downloaded timeline on top of the bundled one. */
+export function applyRemoteBannerTimeline(remote: ActiveBannerSchedule[]): void {
+  bannerTimeline = mergeTimelines(BUNDLED_BANNER_TIMELINE, remote);
+}
 
 /**
- * Dynamically resolves the currently active banner schedule based on date.
- * If no date is passed, uses the current local/system time.
+ * Resolves the active banner phase for a date (default: now).
+ * Between phases it returns the next phase to start; after the last known phase it returns
+ * the most recent one (which then shows as ended until banners.json is updated).
  */
 export function getActiveBannersForDate(date: Date = new Date()): ActiveBannerSchedule {
   const time = date.getTime();
+  const sorted = bannerTimeline;
 
-  // Find exact active banner where startDate <= time <= endDate
-  const active = BANNER_SCHEDULE_TIMELINE.find((b) => {
-    const s = new Date(b.startDate).getTime();
-    const e = new Date(b.endDate).getTime();
-    return time >= s && time <= e;
-  });
-
+  const active = sorted.find(
+    (b) => time >= new Date(b.startDate).getTime() && time <= new Date(b.endDate).getTime()
+  );
   if (active) return active;
 
-  // If time is past the last banner, return the most recent one
-  const sorted = [...BANNER_SCHEDULE_TIMELINE].sort(
-    (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
-  );
-
-  // Between phases (e.g. during update maintenance): show the next banner to start
   const upcoming = sorted.find((b) => new Date(b.startDate).getTime() > time);
   if (upcoming) return upcoming;
 
-  // Past the last scheduled banner: keep showing the most recent one
   return sorted[sorted.length - 1];
 }
-

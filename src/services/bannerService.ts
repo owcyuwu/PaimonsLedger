@@ -1,14 +1,17 @@
+import { UPDATE_REPO } from './updateService.ts';
 import {
   ActiveBannerSchedule,
+  applyRemoteBannerTimeline,
   getActiveBannersForDate,
+  parseBannerFile,
+  REMOTE_BANNERS_CACHE_KEY,
   getCharacterSplashUrl,
   getCharacterIconUrl,
   getWeaponIconUrl,
   VERIFIED_WIKI_URLS,
 } from '../data/bannerData.ts';
 
-const CACHE_KEY = 'paimon_active_banners_auto_sync_v3';
-// Responsive 30-minute sync cooldown to avoid spamming the server, while updating rapidly
+// Download the latest banners.json at most every 30 minutes
 export const CACHE_COOLDOWN_MS = 30 * 60 * 1000;
 
 export interface BannerSyncState {
@@ -21,12 +24,6 @@ export interface BannerSyncState {
   statusMessage: string;
 }
 
-interface CachedBannerPayload {
-  schedule: ActiveBannerSchedule;
-  lastSyncedAt: number;
-  expiresAt: number;
-}
-
 /**
  * Remove any legacy caches that contained outdated versions or broken external URLs
  */
@@ -36,6 +33,7 @@ export function purgeLegacyCaches(): void {
     localStorage.removeItem('paimon_active_banners_cache_v71');
     localStorage.removeItem('paimon_active_banners_cache_v71_assets');
     localStorage.removeItem('paimon_active_banners_auto_sync_v2');
+    localStorage.removeItem('paimon_active_banners_auto_sync_v3');
   } catch (e) {}
 }
 
@@ -142,135 +140,90 @@ export async function resolveWikiImageDynamic(
 }
 
 /**
- * Load cached banner schedule from localStorage.
- * Automatically invalidates if the cached banner has ended or if corrupted.
+ * Where the latest banners.json is downloaded from: the same file in this build's GitHub repo,
+ * on the default branch. Empty (no remote updates) when the build has no repo configured.
  */
-export function getCachedBannerSchedule(): CachedBannerPayload | null {
-  purgeLegacyCaches();
+export const REMOTE_BANNERS_URL: string | null = UPDATE_REPO
+  ? `https://raw.githubusercontent.com/${UPDATE_REPO}/main/src/data/banners.json`
+  : null;
+
+const REMOTE_FETCH_TIMEOUT_MS = 10_000;
+
+interface CachedRemoteTimeline {
+  fetchedAt: number;
+  banners: unknown;
+}
+
+function readRemoteCacheMeta(): CachedRemoteTimeline | null {
   try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-
-    const parsed: CachedBannerPayload = JSON.parse(raw);
-    if (!parsed || !parsed.schedule || !parsed.schedule.endDate) return null;
-
-    const now = Date.now();
-    const bannerEndTime = new Date(parsed.schedule.endDate).getTime();
-
-    // Automatically invalidate cache the moment a banner ends in real time
-    if (!isNaN(bannerEndTime) && now >= bannerEndTime) {
-      localStorage.removeItem(CACHE_KEY);
-      return null;
-    }
-
-    parsed.schedule = normalizeBannerScheduleAssets(parsed.schedule);
-    return parsed;
-  } catch (err) {
-    console.warn('Failed to parse cached banner schedule:', err);
+    const raw = localStorage.getItem(REMOTE_BANNERS_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as CachedRemoteTimeline) : null;
+  } catch {
     return null;
   }
 }
 
 /**
- * Save banner schedule to localStorage with a smart dynamic TTL.
- * The cache expires either in 30 minutes or the exact moment the banner ends, whichever is sooner.
+ * Downloads the latest banners.json, at most once per cooldown unless forced.
+ * Returns true when a valid file was downloaded and applied.
  */
-export function saveCachedBannerSchedule(schedule: ActiveBannerSchedule): CachedBannerPayload {
-  const now = Date.now();
-  const normalized = normalizeBannerScheduleAssets(schedule);
-  const bannerEndTime = new Date(normalized.endDate).getTime();
-  const naturalExpiry = now + CACHE_COOLDOWN_MS;
+async function refreshRemoteTimeline(force: boolean): Promise<boolean> {
+  if (!REMOTE_BANNERS_URL) return false;
+  const cached = readRemoteCacheMeta();
+  if (!force && cached && Date.now() - cached.fetchedAt < CACHE_COOLDOWN_MS) return false;
 
-  // Never allow cache to outlive the actual banner end date
-  const expiresAt =
-    !isNaN(bannerEndTime) && bannerEndTime > now
-      ? Math.min(naturalExpiry, bannerEndTime)
-      : naturalExpiry;
-
-  const payload: CachedBannerPayload = {
-    schedule: normalized,
-    lastSyncedAt: now,
-    expiresAt,
-  };
-
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), REMOTE_FETCH_TIMEOUT_MS) : null;
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+    const res = await fetch(REMOTE_BANNERS_URL, { cache: 'no-cache', signal: controller?.signal });
+    if (!res.ok) return false;
+    const data = await res.json();
+    const banners = parseBannerFile(data);
+    if (banners.length === 0) return false;
+    applyRemoteBannerTimeline(banners);
+    try {
+      const payload: CachedRemoteTimeline = { fetchedAt: Date.now(), banners };
+      localStorage.setItem(REMOTE_BANNERS_CACHE_KEY, JSON.stringify(payload));
+    } catch {
+      // Storage full or unavailable: the update still applies for this session
+    }
+    return true;
   } catch (err) {
-    console.warn('Failed to save banner schedule to localStorage:', err);
+    console.warn('Could not download the latest banner schedule:', err);
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return payload;
 }
 
 /**
- * Retrieve current active banners automatically.
- * 1. Checks if a valid non-expired banner cache exists.
- * 2. If expired or forceRefresh is requested, attempts real-time sync with server/API.
- * 3. If offline or network unreachable, uses the date-aware timeline generator (never stuck on past versions).
+ * Returns the banner phase to show now.
+ * Downloads the latest banners.json from GitHub when online (every 30 minutes at most, or
+ * immediately when forced), and otherwise uses the last downloaded copy or the bundled one.
  */
-export async function getActiveBannerSchedule(
-  forceRefresh = false
-): Promise<BannerSyncState> {
-  const cached = getCachedBannerSchedule();
-  const now = Date.now();
+export async function getActiveBannerSchedule(forceRefresh = false): Promise<BannerSyncState> {
+  purgeLegacyCaches();
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  const updated = isOnline ? await refreshRemoteTimeline(forceRefresh) : false;
 
-  // If cached and still valid and not expired, use it
-  if (cached && !forceRefresh && now < cached.expiresAt) {
-    const isEnded = now >= new Date(cached.schedule.endDate).getTime();
-    if (!isEnded) {
-      return {
-        schedule: cached.schedule,
-        lastSyncedAt: cached.lastSyncedAt,
-        expiresAt: cached.expiresAt,
-        isCached: true,
-        isStale: false,
-        isOnline,
-        statusMessage: `Live • Version ${cached.schedule.version} ${cached.schedule.phase}`,
-      };
-    }
-  }
+  const now = Date.now();
+  const schedule = normalizeBannerScheduleAssets(getActiveBannersForDate(new Date(now)));
+  const start = new Date(schedule.startDate).getTime();
+  const end = new Date(schedule.endDate).getTime();
 
-  // Need to sync or force refresh
-  if (isOnline) {
-    try {
-      const response = await fetch(`/api/banners/active?t=${now}`, {
-        headers: { Accept: 'application/json' },
-        cache: 'no-cache',
-      });
-
-      if (response.ok) {
-        const fetched: ActiveBannerSchedule = await response.json();
-        const bannerEndTime = new Date(fetched.endDate).getTime();
-        if (isNaN(bannerEndTime) || now < bannerEndTime) {
-          const saved = saveCachedBannerSchedule(fetched);
-          return {
-            schedule: saved.schedule,
-            lastSyncedAt: saved.lastSyncedAt,
-            expiresAt: saved.expiresAt,
-            isCached: false,
-            isStale: false,
-            isOnline: true,
-            statusMessage: `Live • Synced (${saved.schedule.version} ${saved.schedule.phase})`,
-          };
-        }
-      }
-    } catch (networkErr) {
-      console.warn('Online banner sync failed, calculating active calendar schedule:', networkErr);
-    }
-  }
-
-  // If network failed or offline, resolve dynamically using the real-world date!
-  const currentCalendarSchedule = getActiveBannersForDate(new Date());
-  const saved = saveCachedBannerSchedule(currentCalendarSchedule);
+  // Re-check no later than the next phase boundary, or after the cooldown
+  const boundary = now < start ? start : end > now ? end : Infinity;
+  const expiresAt = Math.min(now + CACHE_COOLDOWN_MS, boundary);
+  const lastSyncedAt = readRemoteCacheMeta()?.fetchedAt ?? 0;
 
   return {
-    schedule: saved.schedule,
-    lastSyncedAt: saved.lastSyncedAt,
-    expiresAt: saved.expiresAt,
-    isCached: false,
-    isStale: false,
+    schedule,
+    lastSyncedAt,
+    expiresAt,
+    isCached: !updated,
+    isStale: now > end,
     isOnline,
-    statusMessage: `Auto-Detected • Version ${currentCalendarSchedule.version} ${currentCalendarSchedule.phase}`,
+    statusMessage: `${updated ? 'Live • Synced' : 'Auto-Detected'} • Version ${schedule.version} ${schedule.phase}`,
   };
 }
 
